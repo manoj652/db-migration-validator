@@ -125,11 +125,22 @@ class DataComparator:
                     )
                 )
         cols, _, _ = self.names.pair_columns(s, t)
+        # Each stage fails on its own, so one unsupported type cannot hide the other evidence.
         if self.checks.column_profile and cols:
-            out += self._profile(s, t, cols, sc, tc)
+            out += self._guard("column profile", s, lambda: self._profile(s, t, cols, sc, tc))
         if self.checks.sample_rows > 0:
-            out += self._sample(s, t, cols, sc, tc)
+            out += self._guard("row sampling", s, lambda: self._sample(s, t, cols, sc, tc))
         return out, (ns, nt)
+
+    def _guard(self, stage: str, s: Table, fn: Callable[[], list[Finding]]) -> list[Finding]:
+        try:
+            return fn()
+        except Exception as e:
+            return [
+                Finding(
+                    W, Category.ROW_COUNT, s.fqn, f"{stage.capitalize()} failed: {e}", rule="MV-DATA-ERROR"
+                )
+            ]
 
     def _profile(self, s: Table, t: Table, cols: list, sc: Connector, tc: Connector) -> list[Finding]:
         src_cols, tgt_cols = [], []
