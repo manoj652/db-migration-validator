@@ -1,0 +1,969 @@
+{
+  "engine": "sqlserver",
+  "database": "SalesDB",
+  "server_version": "Microsoft SQL Server 2016 (SP3) 13.0.6300.2 (X64)",
+  "platform": "on-prem",
+  "service": "sqlserver",
+  "captured_at": "2026-11-30T09:12:44+00:00",
+  "tables": [
+    {
+      "schema": "dbo",
+      "name": "AuditLog",
+      "columns": [
+        {
+          "name": "AuditID",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "TableName",
+          "data_type": "sysname",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Payload",
+          "data_type": "xml",
+          "ordinal": 3,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "ChangedAt",
+          "data_type": "datetime2",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 3,
+          "default": "(sysutcdatetime())",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "AuditID"
+      ],
+      "primary_key_name": "PK_AuditLog",
+      "indexes": [
+        {
+          "name": "PK_AuditLog",
+          "columns": [
+            "AuditID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 31904551,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Customers",
+      "columns": [
+        {
+          "name": "CustomerID",
+          "data_type": "int",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "FirstName",
+          "data_type": "nvarchar",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 100,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "LastName",
+          "data_type": "nvarchar",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 100,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "Email",
+          "data_type": "nvarchar",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 320,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "Phone",
+          "data_type": "varchar",
+          "ordinal": 5,
+          "nullable": true,
+          "length": 30,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "IsActive",
+          "data_type": "bit",
+          "ordinal": 6,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "((1))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "CreatedAt",
+          "data_type": "datetime2",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 7,
+          "default": "(sysdatetime())",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "RowGuid",
+          "data_type": "uniqueidentifier",
+          "ordinal": 8,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "(newid())",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "CustomerID"
+      ],
+      "primary_key_name": "PK_Customers",
+      "indexes": [
+        {
+          "name": "PK_Customers",
+          "columns": [
+            "CustomerID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "UX_Customers_Email",
+          "columns": [
+            "Email"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        },
+        {
+          "name": "IX_Customers_LastName",
+          "columns": [
+            "LastName",
+            "FirstName"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 184220,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Employees",
+      "columns": [
+        {
+          "name": "EmployeeID",
+          "data_type": "int",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "ManagerID",
+          "data_type": "int",
+          "ordinal": 2,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "FullName",
+          "data_type": "nvarchar",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 150,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "HireDate",
+          "data_type": "date",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Salary",
+          "data_type": "decimal",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Notes",
+          "data_type": "ntext",
+          "ordinal": 6,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "Photo",
+          "data_type": "varbinary",
+          "ordinal": 7,
+          "nullable": true,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "BadgeCode",
+          "data_type": "char",
+          "ordinal": 8,
+          "nullable": true,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        }
+      ],
+      "primary_key": [
+        "EmployeeID"
+      ],
+      "primary_key_name": "PK_Employees",
+      "indexes": [
+        {
+          "name": "PK_Employees",
+          "columns": [
+            "EmployeeID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "FK_Employees_Manager",
+          "columns": [
+            "ManagerID"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Employees",
+          "ref_columns": [
+            "EmployeeID"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_Employees_Salary",
+          "expression": "([Salary]>(0))"
+        }
+      ],
+      "row_count_estimate": 1204,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Orders",
+      "columns": [
+        {
+          "name": "OrderID",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "CustomerID",
+          "data_type": "int",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "OrderDate",
+          "data_type": "datetime",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "(getdate())",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Status",
+          "data_type": "nvarchar",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": "(N'NEW')",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "OrderTotal",
+          "data_type": "money",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "((0))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "ShipperID",
+          "data_type": "int",
+          "ordinal": 6,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "ShippedAt",
+          "data_type": "datetimeoffset",
+          "ordinal": 7,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": 7,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "TotalWithTax",
+          "data_type": "money",
+          "ordinal": 8,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": true,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "OrderID"
+      ],
+      "primary_key_name": "PK_Orders",
+      "indexes": [
+        {
+          "name": "PK_Orders",
+          "columns": [
+            "OrderID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "IX_Orders_Customer",
+          "columns": [
+            "CustomerID",
+            "OrderDate"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        },
+        {
+          "name": "IX_Orders_Status",
+          "columns": [
+            "Status"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "FK_Orders_Customers",
+          "columns": [
+            "CustomerID"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Customers",
+          "ref_columns": [
+            "CustomerID"
+          ],
+          "on_delete": "NO ACTION",
+          "on_update": "NO ACTION"
+        },
+        {
+          "name": "FK_Orders_Shippers",
+          "columns": [
+            "ShipperID"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Shippers",
+          "ref_columns": [
+            "ShipperID"
+          ],
+          "on_delete": "SET NULL",
+          "on_update": "NO ACTION"
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_Orders_Total",
+          "expression": "([OrderTotal]>=(0))"
+        }
+      ],
+      "row_count_estimate": 2410377,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "OrderLines",
+      "columns": [
+        {
+          "name": "OrderID",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "LineNo",
+          "data_type": "smallint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "ProductID",
+          "data_type": "int",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Quantity",
+          "data_type": "smallint",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "UnitPrice",
+          "data_type": "decimal",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 10,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Discount",
+          "data_type": "real",
+          "ordinal": 6,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "((0))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "LineGuid",
+          "data_type": "uniqueidentifier",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "OrderID",
+        "LineNo"
+      ],
+      "primary_key_name": "PK_OrderLines",
+      "indexes": [
+        {
+          "name": "PK_OrderLines",
+          "columns": [
+            "OrderID",
+            "LineNo"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "IX_OrderLines_Product",
+          "columns": [
+            "ProductID"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "FK_OrderLines_Orders",
+          "columns": [
+            "OrderID"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Orders",
+          "ref_columns": [
+            "OrderID"
+          ],
+          "on_delete": "CASCADE",
+          "on_update": null
+        },
+        {
+          "name": "FK_OrderLines_Products",
+          "columns": [
+            "ProductID"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Products",
+          "ref_columns": [
+            "ProductID"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_OrderLines_Qty",
+          "expression": "([Quantity]>(0))"
+        }
+      ],
+      "row_count_estimate": 9877102,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Products",
+      "columns": [
+        {
+          "name": "ProductID",
+          "data_type": "int",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Sku",
+          "data_type": "varchar",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 40,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "Name",
+          "data_type": "nvarchar",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 200,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "Description",
+          "data_type": "nvarchar",
+          "ordinal": 4,
+          "nullable": true,
+          "length": -1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "ListPrice",
+          "data_type": "decimal",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "WeightKg",
+          "data_type": "decimal",
+          "ordinal": 6,
+          "nullable": true,
+          "length": null,
+          "precision": 8,
+          "scale": 3,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "Discontinued",
+          "data_type": "bit",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "((0))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "ProductID"
+      ],
+      "primary_key_name": "PK_Products",
+      "indexes": [
+        {
+          "name": "PK_Products",
+          "columns": [
+            "ProductID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "UX_Products_Sku",
+          "columns": [
+            "Sku"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 12450,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Shippers",
+      "columns": [
+        {
+          "name": "ShipperID",
+          "data_type": "int",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "CompanyName",
+          "data_type": "nvarchar",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 80,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        },
+        {
+          "name": "Phone",
+          "data_type": "nvarchar",
+          "ordinal": 3,
+          "nullable": true,
+          "length": 24,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS"
+        }
+      ],
+      "primary_key": [
+        "ShipperID"
+      ],
+      "primary_key_name": "PK_Shippers",
+      "indexes": [
+        {
+          "name": "PK_Shippers",
+          "columns": [
+            "ShipperID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 12,
+      "partitioned": false
+    }
+  ],
+  "code_objects": [
+    {
+      "schema": "dbo",
+      "name": "vw_CustomerOrders",
+      "kind": "view",
+      "definition_hash": "a1",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "vw_SalesByMonth",
+      "kind": "view",
+      "definition_hash": "a2",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "usp_PlaceOrder",
+      "kind": "procedure",
+      "definition_hash": "b1",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "usp_ArchiveOrders",
+      "kind": "procedure",
+      "definition_hash": "b2",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "fn_OrderTotal",
+      "kind": "function",
+      "definition_hash": "c1",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "trg_Orders_Audit",
+      "kind": "trigger",
+      "definition_hash": "d1",
+      "parent": "Orders"
+    },
+    {
+      "schema": "dbo",
+      "name": "seq_InvoiceNo",
+      "kind": "sequence",
+      "definition_hash": null,
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "Clients",
+      "kind": "synonym",
+      "definition_hash": null,
+      "parent": null
+    }
+  ]
+}

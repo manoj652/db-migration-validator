@@ -1,0 +1,44 @@
+# SQL Server (on-prem) -> Amazon Aurora PostgreSQL, IAM database authentication on the target.
+# Prereqs: pip install "db-migration-validator[sqlserver,postgres,aws]"; AWS credentials in the environment;
+# the target user has rds_iam granted.
+project: "ERP: SQL Server 2016 -> Aurora PostgreSQL 16"
+
+source:
+  engine: sqlserver
+  host: sql-prod-01.corp.local
+  database: ERP
+  auth: windows                    # Kerberos / integrated security from a domain-joined runner
+  options:
+    driver: ODBC Driver 18 for SQL Server
+    ApplicationIntent: ReadOnly    # read from an AG secondary
+
+target:
+  platform: aws
+  service: aurora-postgresql
+  host: erp.cluster-ro-abc123.eu-west-1.rds.amazonaws.com
+  database: erp
+  username: migval_iam
+  auth: aws_iam
+  region: eu-west-1
+  options: {sslmode: verify-full, sslrootcert: global-bundle.pem}
+
+scope:
+  schemas: [dbo, finance, hr]
+  exclude_tables: ["*_bak", "*_old", "dbo.sysdiagrams", "tmp*"]
+
+mapping:
+  schemas: {dbo: erp}
+  snake_case: true
+
+checks:
+  row_counts: true
+  row_count_tolerance_pct: 0
+  column_profile: true
+  sample_rows: 1000
+  parallelism: 8
+  ignore_rules: [MV-DEFAULT-DIFF]
+
+report:
+  formats: [html, json, junit]
+  output_dir: reports/erp
+  fail_on: error

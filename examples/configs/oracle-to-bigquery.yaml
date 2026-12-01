@@ -1,0 +1,30 @@
+# Oracle data mart -> BigQuery. Datasets play the role of schemas; PK/FK are informational.
+project: "Sales mart: Oracle -> BigQuery"
+
+source:
+  engine: oracle
+  host: ora-dw.corp.local
+  service_name: DWPDB
+  username: migval_ro
+  password: ${ORA_PASSWORD}
+
+target:
+  platform: gcp
+  service: bigquery
+  project: my-analytics-project
+  location: EU
+
+scope:
+  schemas: [SALES_MART]
+
+mapping:
+  schemas: {SALES_MART: sales_mart}  # Oracle schema -> BigQuery dataset
+
+checks:
+  row_counts: true
+  column_profile: true               # aggregates run inside BigQuery, nothing is exported
+  sample_rows: 0
+
+report:
+  formats: [html, json]
+  output_dir: reports/sales-mart

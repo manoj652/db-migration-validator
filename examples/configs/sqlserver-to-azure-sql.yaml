@@ -1,0 +1,30 @@
+# SQL Server -> Azure SQL Database (lift-and-shift), Microsoft Entra ID auth on the target.
+project: "CRM: SQL Server 2014 -> Azure SQL Database"
+
+source:
+  engine: sqlserver
+  host: crm-db.corp.local
+  database: CRM
+  username: migval_reader
+  password: ${SRC_PASSWORD}
+  options: {TrustServerCertificate: "yes"}
+
+target:
+  platform: azure
+  service: azure-sql-database
+  host: crm-prod.database.windows.net
+  database: crm
+  auth: azure_ad
+  options:
+    authentication: ActiveDirectoryDefault   # or ActiveDirectoryInteractive / ActiveDirectoryMsi
+
+mapping:
+  case_insensitive: true           # same engine, same names
+
+checks:
+  column_profile: true
+  sample_rows: 500
+
+report:
+  formats: [html, junit]
+  output_dir: reports/crm

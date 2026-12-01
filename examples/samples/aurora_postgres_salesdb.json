@@ -1,0 +1,882 @@
+{
+  "engine": "postgres",
+  "database": "salesdb",
+  "server_version": "PostgreSQL 16.4 on aarch64-unknown-linux-gnu",
+  "platform": "aws",
+  "service": "aurora-postgresql",
+  "captured_at": "2026-11-30T09:13:02+00:00",
+  "tables": [
+    {
+      "schema": "public",
+      "name": "customers",
+      "columns": [
+        {
+          "name": "customer_id",
+          "data_type": "integer",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "first_name",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 100,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "last_name",
+          "data_type": "character varying",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 100,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "email",
+          "data_type": "character varying",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "phone",
+          "data_type": "character varying",
+          "ordinal": 5,
+          "nullable": true,
+          "length": 30,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "is_active",
+          "data_type": "boolean",
+          "ordinal": 6,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "true",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp without time zone",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 6,
+          "default": "now()",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "row_guid",
+          "data_type": "uuid",
+          "ordinal": 8,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "gen_random_uuid()",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "customer_id"
+      ],
+      "primary_key_name": "customers_pkey",
+      "indexes": [
+        {
+          "name": "customers_pkey",
+          "columns": [
+            "customer_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": false
+        },
+        {
+          "name": "ux_customers_email",
+          "columns": [
+            "email"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        },
+        {
+          "name": "ix_customers_last_name",
+          "columns": [
+            "last_name",
+            "first_name"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 184220,
+      "partitioned": false
+    },
+    {
+      "schema": "public",
+      "name": "employees",
+      "columns": [
+        {
+          "name": "employee_id",
+          "data_type": "integer",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "manager_id",
+          "data_type": "integer",
+          "ordinal": 2,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "full_name",
+          "data_type": "character varying",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 150,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "hire_date",
+          "data_type": "date",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "salary",
+          "data_type": "numeric",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "notes",
+          "data_type": "text",
+          "ordinal": 6,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "photo",
+          "data_type": "bytea",
+          "ordinal": 7,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "badge_code",
+          "data_type": "character varying",
+          "ordinal": 8,
+          "nullable": true,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "employee_id"
+      ],
+      "primary_key_name": "employees_pkey",
+      "indexes": [
+        {
+          "name": "employees_pkey",
+          "columns": [
+            "employee_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fk_employees_manager",
+          "columns": [
+            "manager_id"
+          ],
+          "ref_schema": "public",
+          "ref_table": "employees",
+          "ref_columns": [
+            "employee_id"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [],
+      "row_count_estimate": 1204,
+      "partitioned": false
+    },
+    {
+      "schema": "public",
+      "name": "flyway_schema_history",
+      "columns": [
+        {
+          "name": "installed_rank",
+          "data_type": "integer",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "version",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": true,
+          "length": 50,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "installed_rank"
+      ],
+      "primary_key_name": null,
+      "indexes": [],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 41,
+      "partitioned": false
+    },
+    {
+      "schema": "public",
+      "name": "order_lines",
+      "columns": [
+        {
+          "name": "order_id",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "line_no",
+          "data_type": "smallint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "quantity",
+          "data_type": "integer",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "unit_price",
+          "data_type": "numeric",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 10,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "discount",
+          "data_type": "real",
+          "ordinal": 6,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "line_guid",
+          "data_type": "uuid",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "loaded_by",
+          "data_type": "character varying",
+          "ordinal": 8,
+          "nullable": false,
+          "length": 64,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "order_id",
+        "line_no"
+      ],
+      "primary_key_name": "order_lines_pkey",
+      "indexes": [
+        {
+          "name": "order_lines_pkey",
+          "columns": [
+            "order_id",
+            "line_no"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": false
+        },
+        {
+          "name": "ix_order_lines_product",
+          "columns": [
+            "product_id"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fk_order_lines_orders",
+          "columns": [
+            "order_id"
+          ],
+          "ref_schema": "public",
+          "ref_table": "orders",
+          "ref_columns": [
+            "order_id"
+          ],
+          "on_delete": "CASCADE",
+          "on_update": null
+        },
+        {
+          "name": "fk_order_lines_products",
+          "columns": [
+            "product_id"
+          ],
+          "ref_schema": "public",
+          "ref_table": "products",
+          "ref_columns": [
+            "product_id"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_order_lines_qty",
+          "expression": "CHECK ((quantity > 0))"
+        }
+      ],
+      "row_count_estimate": 9877102,
+      "partitioned": false
+    },
+    {
+      "schema": "public",
+      "name": "orders",
+      "columns": [
+        {
+          "name": "order_id",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "customer_id",
+          "data_type": "integer",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "order_date",
+          "data_type": "date",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "CURRENT_DATE",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "status",
+          "data_type": "character varying",
+          "ordinal": 4,
+          "nullable": true,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": "'NEW'::character varying",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "order_total",
+          "data_type": "numeric",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 2,
+          "default": "0",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "shipper_id",
+          "data_type": "integer",
+          "ordinal": 6,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "shipped_at",
+          "data_type": "timestamp with time zone",
+          "ordinal": 7,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": 6,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "total_with_tax",
+          "data_type": "numeric",
+          "ordinal": 8,
+          "nullable": true,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "order_id"
+      ],
+      "primary_key_name": "orders_pkey",
+      "indexes": [
+        {
+          "name": "orders_pkey",
+          "columns": [
+            "order_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": false
+        },
+        {
+          "name": "ix_orders_customer",
+          "columns": [
+            "customer_id",
+            "order_date"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fk_orders_customers",
+          "columns": [
+            "customer_id"
+          ],
+          "ref_schema": "public",
+          "ref_table": "customers",
+          "ref_columns": [
+            "customer_id"
+          ],
+          "on_delete": "NO ACTION",
+          "on_update": "NO ACTION"
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_orders_total",
+          "expression": "CHECK ((order_total >= (0)::numeric))"
+        }
+      ],
+      "row_count_estimate": 2409950,
+      "partitioned": false
+    },
+    {
+      "schema": "public",
+      "name": "products",
+      "columns": [
+        {
+          "name": "product_id",
+          "data_type": "integer",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "sku",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 40,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "name",
+          "data_type": "character varying",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 200,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "description",
+          "data_type": "text",
+          "ordinal": 4,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "list_price",
+          "data_type": "numeric",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "weight_kg",
+          "data_type": "double precision",
+          "ordinal": 6,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "discontinued",
+          "data_type": "boolean",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "product_id"
+      ],
+      "primary_key_name": "products_pkey",
+      "indexes": [
+        {
+          "name": "products_pkey",
+          "columns": [
+            "product_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 12450,
+      "partitioned": false
+    },
+    {
+      "schema": "public",
+      "name": "shippers",
+      "columns": [
+        {
+          "name": "shipper_id",
+          "data_type": "integer",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "company_name",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 80,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        },
+        {
+          "name": "phone",
+          "data_type": "character varying",
+          "ordinal": 3,
+          "nullable": true,
+          "length": 24,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null
+        }
+      ],
+      "primary_key": [
+        "shipper_id"
+      ],
+      "primary_key_name": "shippers_pkey",
+      "indexes": [
+        {
+          "name": "shippers_pkey",
+          "columns": [
+            "shipper_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 12,
+      "partitioned": false
+    }
+  ],
+  "code_objects": [
+    {
+      "schema": "public",
+      "name": "vw_customer_orders",
+      "kind": "view",
+      "definition_hash": "x1",
+      "parent": null
+    },
+    {
+      "schema": "public",
+      "name": "usp_place_order",
+      "kind": "procedure",
+      "definition_hash": "x2",
+      "parent": null
+    },
+    {
+      "schema": "public",
+      "name": "fn_order_total",
+      "kind": "function",
+      "definition_hash": "x3",
+      "parent": null
+    },
+    {
+      "schema": "public",
+      "name": "seq_invoice_no",
+      "kind": "sequence",
+      "definition_hash": null,
+      "parent": null
+    }
+  ]
+}
