@@ -64,7 +64,7 @@ jobs:
           migval test-connection -c examples/configs/demo-sqlserver-to-postgres.yaml
           migval compare -c examples/configs/demo-sqlserver-to-postgres.yaml || true
           migval compare -c examples/configs/demo-oracle-to-postgres.yaml || true
-          cat reports/demo-live-sqlserver/report.md >> "$GITHUB_STEP_SUMMARY"
+          cat reports/demo-live-corebanking/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

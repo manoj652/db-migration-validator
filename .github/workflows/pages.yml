@@ -26,10 +26,12 @@ jobs:
           python-version: "3.12"
       - run: pip install -e .
       - run: |
-          migval diff examples/samples/sqlserver_salesdb.json examples/samples/aurora_postgres_salesdb.json \
-            --snake-case --map dbo=public -o site/sqlserver-to-aurora -f html,json,md || true
-          migval diff examples/samples/oracle_hr.json examples/samples/alloydb_hr.json \
-            -o site/oracle-to-alloydb -f html,json,md || true
+          migval diff examples/samples/sqlserver_corebanking.json examples/samples/aurora_postgres_corebanking.json \
+            --snake-case --map dbo=core --policy banking --allowed-region ap-south-1 --allowed-region ap-south-2 \
+            --project "CoreBanking: SQL Server 2016 -> Aurora PostgreSQL" -o site/corebanking-sqlserver-to-aurora -f html,json,md || true
+          migval diff examples/samples/oracle_loans.json examples/samples/alloydb_loans.json \
+            --policy banking --allowed-region asia-south1 --allowed-region asia-south2 \
+            --project "Loans: Oracle 19c -> AlloyDB" -o site/loans-oracle-to-alloydb -f html,json,md || true
           cp docs/index.html site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:

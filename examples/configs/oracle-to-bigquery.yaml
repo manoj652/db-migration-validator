@@ -1,5 +1,6 @@
 # Oracle data mart -> BigQuery. Datasets play the role of schemas; PK/FK are informational.
-project: "Sales mart: Oracle -> BigQuery"
+project: "Risk data mart (BCBS 239): Oracle -> BigQuery"
+policy: banking
 
 source:
   engine: oracle
@@ -24,6 +25,9 @@ checks:
   row_counts: true
   column_profile: true               # aggregates run inside BigQuery, nothing is exported
   sample_rows: 0
+
+residency:
+  allowed_regions: [EU, europe-west3]
 
 report:
   formats: [html, json]

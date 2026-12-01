@@ -26,6 +26,7 @@ class Column:
     is_identity: bool = False
     is_computed: bool = False
     collation: str | None = None
+    encrypted: bool = False  # column-level encryption (SQL Server Always Encrypted, Oracle TDE column)
 
 
 @dataclass
@@ -99,6 +100,7 @@ class Snapshot:
     platform: str | None = None  # on-prem | aws | gcp | azure
     service: str | None = None  # e.g. aurora-postgresql, azure-sql-database
     captured_at: str | None = None
+    region: str | None = None  # cloud region / location, for data-residency checks
     tables: list[Table] = field(default_factory=list)
     code_objects: list[CodeObject] = field(default_factory=list)
 
@@ -134,6 +136,7 @@ class Snapshot:
             platform=d.get("platform"),
             service=d.get("service"),
             captured_at=d.get("captured_at"),
+            region=d.get("region"),
             tables=tables,
             code_objects=[CodeObject(**o) for o in d.get("code_objects", [])],
         )

@@ -33,6 +33,9 @@ class Category(str, Enum):
     ROW_COUNT = "row_count"
     COLUMN_PROFILE = "column_profile"
     ROW_SAMPLE = "row_sample"
+    RECONCILIATION = "reconciliation"
+    SENSITIVE_DATA = "sensitive_data"
+    COMPLIANCE = "compliance"
     CONNECTION = "connection"
 
 
@@ -103,7 +106,11 @@ class Result:
         return max(0, 100 - c["error"] * 10 - c["warning"] * 2)
 
     def sorted_findings(self) -> list[Finding]:
-        return sorted(self.findings, key=lambda f: (-f.severity.rank, f.category.value, f.object))
+        first = {Category.COMPLIANCE: 0, Category.SENSITIVE_DATA: 1, Category.RECONCILIATION: 2}
+        return sorted(
+            self.findings,
+            key=lambda f: (-f.severity.rank, first.get(f.category, 9), f.category.value, f.object),
+        )
 
     def to_dict(self) -> dict[str, Any]:
         return {

@@ -1,6 +1,7 @@
 # Oracle 19c -> Google Cloud AlloyDB, IAM database auth with Application Default Credentials.
 # Tip: connect through the AlloyDB Auth Proxy (host 127.0.0.1) or a private IP.
-project: "Billing: Oracle 19c -> AlloyDB"
+project: "Cards & billing: Oracle 19c -> AlloyDB"
+policy: banking
 
 source:
   engine: oracle
@@ -27,6 +28,9 @@ mapping:
 checks:
   column_profile: true
   sample_rows: 500
+
+residency:
+  allowed_regions: [asia-south1, asia-south2]
 
 report:
   formats: [html, json, md]

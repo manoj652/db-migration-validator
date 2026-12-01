@@ -179,14 +179,85 @@ class Report(BaseModel):
         return [s.strip() for s in v.split(",")] if isinstance(v, str) else v
 
 
+class Reconciliation(BaseModel):
+    """A control total: COUNT(*) and SUM(measures) per group, compared exactly on both sides."""
+
+    name: str
+    table: str  # source "schema.table"; the target table is resolved through `mapping`
+    group_by: list[str] = Field(default_factory=list)  # source column names
+    sum: list[str] = Field(default_factory=list)  # source column names (amounts, balances ...)
+    where: str | None = None  # applied to both sides (write it in portable SQL)
+    source_where: str | None = None  # side-specific filters override `where`
+    target_where: str | None = None
+    tolerance: str = "0"  # absolute, per group and measure; keep 0 for money
+
+    @field_validator("tolerance", mode="before")
+    @classmethod
+    def _num(cls, v: Any) -> str:
+        return str(v)
+
+
+class SensitiveData(BaseModel):
+    detect: bool = True  # classify card, account, national-id and personal columns by name
+    mask: Literal["sensitive", "all", "none"] = "sensitive"  # what to mask in reports
+    columns: dict[str, str] = Field(default_factory=dict)  # "schema.table.col": class (manual tagging)
+    ignore: list[str] = Field(default_factory=list)  # fnmatch on schema.table.col
+
+
+class Residency(BaseModel):
+    allowed_regions: list[str] = Field(default_factory=list)  # e.g. [ap-south-1, asia-south1, centralindia]
+
+
+class Evidence(BaseModel):
+    enabled: bool = True
+    signing_key_env: str = "MIGVAL_SIGNING_KEY"  # HMAC-SHA256 key for the manifest, if set
+    record_operator: bool = True  # OS user and host name in the manifest
+    approvers: list[str] = Field(
+        default_factory=lambda: [
+            "Migration lead",
+            "Database administrator",
+            "Application / business owner",
+            "Risk & compliance",
+        ]
+    )
+
+
 class Config(BaseModel):
     project: str = "Database migration validation"
+    policy: Literal["standard", "banking"] = "standard"
     source: Connection
     target: Connection
     scope: Scope = Field(default_factory=Scope)
     mapping: Mapping = Field(default_factory=Mapping)
     checks: Checks = Field(default_factory=Checks)
+    reconciliation: list[Reconciliation] = Field(default_factory=list)
+    sensitive_data: SensitiveData = Field(default_factory=SensitiveData)
+    residency: Residency = Field(default_factory=Residency)
+    evidence: Evidence = Field(default_factory=Evidence)
     report: Report = Field(default_factory=Report)
+
+    @model_validator(mode="after")
+    def _banking_defaults(self) -> Config:
+        """The banking policy turns on exact data checks unless the config says otherwise."""
+        if self.policy == "banking":
+            if "column_profile" not in self.checks.model_fields_set:
+                self.checks.column_profile = True
+            if "sample_rows" not in self.checks.model_fields_set:
+                self.checks.sample_rows = 500
+            self.checks.row_count_tolerance_pct = 0.0  # every row is accounted for
+        return self
+
+    def redacted(self) -> dict[str, Any]:
+        """Config as a dict with every secret removed (for evidence manifests)."""
+        d = self.model_dump(mode="json", by_alias=True)
+        for side in ("source", "target"):
+            conn = d.get(side, {})
+            if conn.get("password"):
+                conn["password"] = "***"
+            for k in list(conn.get("options", {})):
+                if any(s in k.lower() for s in ("pwd", "password", "secret", "token", "key")):
+                    conn["options"][k] = "***"
+        return d
 
 
 def load_config(path: str | Path) -> Config:

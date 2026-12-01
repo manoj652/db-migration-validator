@@ -12,24 +12,30 @@ from migval.models import Snapshot
 SAMPLES = Path(__file__).resolve().parents[1] / "examples" / "samples"
 
 
+CORE_SRC = SAMPLES / "sqlserver_corebanking.json"
+CORE_TGT = SAMPLES / "aurora_postgres_corebanking.json"
+LOANS_SRC = SAMPLES / "oracle_loans.json"
+LOANS_TGT = SAMPLES / "alloydb_loans.json"
+
+
 @pytest.fixture
 def sqlserver_src() -> Snapshot:
-    return Snapshot.load(SAMPLES / "sqlserver_salesdb.json")
+    return Snapshot.load(CORE_SRC)
 
 
 @pytest.fixture
 def aurora_tgt() -> Snapshot:
-    return Snapshot.load(SAMPLES / "aurora_postgres_salesdb.json")
+    return Snapshot.load(CORE_TGT)
 
 
 @pytest.fixture
 def oracle_src() -> Snapshot:
-    return Snapshot.load(SAMPLES / "oracle_hr.json")
+    return Snapshot.load(LOANS_SRC)
 
 
 @pytest.fixture
 def alloydb_tgt() -> Snapshot:
-    return Snapshot.load(SAMPLES / "alloydb_hr.json")
+    return Snapshot.load(LOANS_TGT)
 
 
 class SqliteConnector(Connector):

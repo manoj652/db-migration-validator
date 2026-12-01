@@ -2,10 +2,10 @@
 
     python examples/build_samples.py
 
-Two realistic migrations, each with deliberate, typical defects planted in the target:
+Two banking migrations, each with defects that are typical of real programmes planted in the target:
 
-* SQL Server ``SalesDB`` (on-prem)  ->  Amazon Aurora PostgreSQL
-* Oracle ``HR`` (on-prem)           ->  Google Cloud AlloyDB for PostgreSQL
+* SQL Server ``CoreBanking`` (on-prem)  ->  Amazon Aurora PostgreSQL (us-east-1; the bank only allows ap-south-1)
+* Oracle ``LOANS`` (on-prem)            ->  Google Cloud AlloyDB (asia-south1)
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ def C(
     identity=False,
     computed=False,
     collation=None,
+    encrypted=False,
 ):
     return Column(
         name=name,
@@ -43,521 +44,529 @@ def C(
         is_identity=identity,
         is_computed=computed,
         collation=collation,
+        encrypted=encrypted,
     )
 
 
-# --------------------------------------------------------------------------- SQL Server -> Aurora PostgreSQL
+def PK(name, *cols):
+    return Index(name, list(cols), unique=True, primary=True, clustered=True)
+
+
+# --------------------------------------------------------------------------- SQL Server CoreBanking (source)
 def sqlserver_source() -> Snapshot:
+    branches = Table(
+        "dbo",
+        "Branches",
+        [
+            C("BranchCode", "char", 1, False, 6, collation=CI),
+            C("BranchName", "nvarchar", 2, False, 100, collation=CI),
+            C("IFSC", "char", 3, False, 11, collation=CI),
+            C("City", "nvarchar", 4, True, 60, collation=CI),
+        ],
+        primary_key=["BranchCode"],
+        indexes=[PK("PK_Branches", "BranchCode")],
+        row_count_estimate=412,
+    )
     customers = Table(
         "dbo",
         "Customers",
         [
-            C("CustomerID", "int", 1, False, identity=True),
-            C("FirstName", "nvarchar", 2, False, 100, collation=CI),
-            C("LastName", "nvarchar", 3, False, 100, collation=CI),
-            C("Email", "nvarchar", 4, False, 320, collation=CI),
-            C("Phone", "varchar", 5, True, 30, collation=CI),
-            C("IsActive", "bit", 6, False, default="((1))"),
-            C("CreatedAt", "datetime2", 7, False, scale=7, default="(sysdatetime())"),
-            C("RowGuid", "uniqueidentifier", 8, False, default="(newid())"),
+            C("CustomerId", "bigint", 1, False, identity=True),
+            C("CIF", "varchar", 2, False, 20, collation=CI),
+            C("FullName", "nvarchar", 3, False, 200, collation=CI),
+            C("DateOfBirth", "date", 4, True),
+            C("NationalId", "varchar", 5, True, 20, collation=CI, encrypted=True),
+            C("Email", "nvarchar", 6, True, 320, collation=CI),
+            C("MobileNumber", "varchar", 7, True, 20, collation=CI),
+            C("KycStatus", "char", 8, False, 1, default="('P')", collation=CI),
+            C("CreatedAt", "datetime2", 9, False, scale=7, default="(sysutcdatetime())"),
         ],
-        primary_key=["CustomerID"],
-        primary_key_name="PK_Customers",
-        indexes=[
-            Index("PK_Customers", ["CustomerID"], True, True, True),
-            Index("UX_Customers_Email", ["Email"], unique=True),
-            Index("IX_Customers_LastName", ["LastName", "FirstName"]),
-        ],
-        row_count_estimate=184_220,
+        primary_key=["CustomerId"],
+        indexes=[PK("PK_Customers", "CustomerId"), Index("UX_Customers_CIF", ["CIF"], unique=True)],
+        row_count_estimate=1_284_330,
     )
-    orders = Table(
+    accounts = Table(
         "dbo",
-        "Orders",
+        "Accounts",
         [
-            C("OrderID", "bigint", 1, False, identity=True),
-            C("CustomerID", "int", 2, False),
-            C("OrderDate", "datetime", 3, False, default="(getdate())"),
-            C("Status", "nvarchar", 4, False, 20, default="(N'NEW')", collation=CI),
-            C("OrderTotal", "money", 5, False, default="((0))"),
-            C("ShipperID", "int", 6, True),
-            C("ShippedAt", "datetimeoffset", 7, True, scale=7),
-            C("TotalWithTax", "money", 8, True, computed=True),
+            C("AccountId", "bigint", 1, False, identity=True),
+            C("AccountNumber", "varchar", 2, False, 20, collation=CI),
+            C("CustomerId", "bigint", 3, False),
+            C("BranchCode", "char", 4, False, 6, collation=CI),
+            C("ProductCode", "varchar", 5, False, 10, collation=CI),
+            C("CurrencyCode", "char", 6, False, 3, collation=CI),
+            C("Balance", "decimal", 7, False, precision=19, scale=4, default="((0))"),
+            C("AvailableBalance", "decimal", 8, False, precision=19, scale=4, default="((0))"),
+            C("OverdraftLimit", "decimal", 9, True, precision=19, scale=4),
+            C("Status", "char", 10, False, 1, collation=CI),
+            C("OpenedOn", "date", 11, False),
         ],
-        primary_key=["OrderID"],
-        primary_key_name="PK_Orders",
+        primary_key=["AccountId"],
         indexes=[
-            Index("PK_Orders", ["OrderID"], True, True, True),
-            Index("IX_Orders_Customer", ["CustomerID", "OrderDate"]),
-            Index("IX_Orders_Status", ["Status"]),
+            PK("PK_Accounts", "AccountId"),
+            Index("UX_Accounts_Number", ["AccountNumber"], unique=True),
+            Index("IX_Accounts_Customer", ["CustomerId"]),
         ],
         foreign_keys=[
-            ForeignKey(
-                "FK_Orders_Customers",
-                ["CustomerID"],
-                "dbo",
-                "Customers",
-                ["CustomerID"],
-                "NO ACTION",
-                "NO ACTION",
-            ),
-            ForeignKey(
-                "FK_Orders_Shippers", ["ShipperID"], "dbo", "Shippers", ["ShipperID"], "SET NULL", "NO ACTION"
-            ),
+            ForeignKey("FK_Accounts_Customers", ["CustomerId"], "dbo", "Customers", ["CustomerId"]),
+            ForeignKey("FK_Accounts_Branches", ["BranchCode"], "dbo", "Branches", ["BranchCode"]),
         ],
-        checks=[CheckConstraint("CK_Orders_Total", "([OrderTotal]>=(0))")],
-        row_count_estimate=2_410_377,
+        checks=[
+            CheckConstraint("CK_Accounts_Status", "([Status]='C' OR [Status]='D' OR [Status]='A')"),
+            CheckConstraint("CK_Accounts_Overdraft", "([OverdraftLimit]>=(0))"),
+        ],
+        row_count_estimate=2_906_114,
     )
-    lines = Table(
+    txns = Table(
         "dbo",
-        "OrderLines",
+        "Transactions",
         [
-            C("OrderID", "bigint", 1, False),
-            C("LineNo", "smallint", 2, False),
-            C("ProductID", "int", 3, False),
-            C("Quantity", "smallint", 4, False),
-            C("UnitPrice", "decimal", 5, False, precision=10, scale=2),
-            C("Discount", "real", 6, False, default="((0))"),
-            C("LineGuid", "uniqueidentifier", 7, False),
+            C("TxnId", "bigint", 1, False, identity=True),
+            C("AccountId", "bigint", 2, False),
+            C("TxnRef", "uniqueidentifier", 3, False),
+            C("TxnType", "char", 4, False, 2, collation=CI),
+            C("Amount", "money", 5, False),
+            C("CurrencyCode", "char", 6, False, 3, collation=CI),
+            C("BookingTs", "datetimeoffset", 7, False, scale=7),
+            C("ValueDate", "date", 8, False),
+            C("Narrative", "nvarchar", 9, True, 140, collation=CI),
+            C("ChannelCode", "varchar", 10, False, 10, collation=CI),
         ],
-        primary_key=["OrderID", "LineNo"],
-        primary_key_name="PK_OrderLines",
+        primary_key=["TxnId"],
         indexes=[
-            Index("PK_OrderLines", ["OrderID", "LineNo"], True, True, True),
-            Index("IX_OrderLines_Product", ["ProductID"]),
+            PK("PK_Transactions", "TxnId"),
+            Index("UX_Transactions_Ref", ["TxnRef"], unique=True),
+            Index("IX_Transactions_Account_Booking", ["AccountId", "BookingTs"]),
         ],
         foreign_keys=[
-            ForeignKey("FK_OrderLines_Orders", ["OrderID"], "dbo", "Orders", ["OrderID"], "CASCADE"),
-            ForeignKey("FK_OrderLines_Products", ["ProductID"], "dbo", "Products", ["ProductID"]),
+            ForeignKey("FK_Transactions_Accounts", ["AccountId"], "dbo", "Accounts", ["AccountId"])
         ],
-        checks=[CheckConstraint("CK_OrderLines_Qty", "([Quantity]>(0))")],
-        row_count_estimate=9_877_102,
+        checks=[CheckConstraint("CK_Transactions_Amount", "([Amount]<>(0))")],
+        row_count_estimate=412_877_051,
+        partitioned=True,
     )
-    products = Table(
+    cards = Table(
         "dbo",
-        "Products",
+        "Cards",
         [
-            C("ProductID", "int", 1, False, identity=True),
-            C("Sku", "varchar", 2, False, 40, collation=CI),
-            C("Name", "nvarchar", 3, False, 200, collation=CI),
-            C("Description", "nvarchar", 4, True, -1, collation=CI),
-            C("ListPrice", "decimal", 5, False, precision=19, scale=4),
-            C("WeightKg", "decimal", 6, True, precision=8, scale=3),
-            C("Discontinued", "bit", 7, False, default="((0))"),
+            C("CardId", "bigint", 1, False, identity=True),
+            C("AccountId", "bigint", 2, False),
+            C("CardNumber", "varchar", 3, False, 19, collation=CI, encrypted=True),
+            C("ExpiryMonth", "tinyint", 4, False),
+            C("ExpiryYear", "smallint", 5, False),
+            C("CVV2", "char", 6, True, 3, collation=CI),  # legacy column nobody dropped
+            C("CardStatus", "char", 7, False, 1, collation=CI),
         ],
-        primary_key=["ProductID"],
-        primary_key_name="PK_Products",
-        indexes=[
-            Index("PK_Products", ["ProductID"], True, True, True),
-            Index("UX_Products_Sku", ["Sku"], unique=True),
-        ],
-        row_count_estimate=12_450,
+        primary_key=["CardId"],
+        indexes=[PK("PK_Cards", "CardId")],
+        foreign_keys=[ForeignKey("FK_Cards_Accounts", ["AccountId"], "dbo", "Accounts", ["AccountId"])],
+        row_count_estimate=1_902_455,
     )
-    shippers = Table(
+    gl = Table(
         "dbo",
-        "Shippers",
+        "GLEntries",
         [
-            C("ShipperID", "int", 1, False, identity=True),
-            C("CompanyName", "nvarchar", 2, False, 80, collation=CI),
-            C("Phone", "nvarchar", 3, True, 24, collation=CI),
+            C("EntryId", "bigint", 1, False, identity=True),
+            C("JournalId", "bigint", 2, False),
+            C("GLCode", "varchar", 3, False, 12, collation=CI),
+            C("DebitAmount", "decimal", 4, False, precision=19, scale=4, default="((0))"),
+            C("CreditAmount", "decimal", 5, False, precision=19, scale=4, default="((0))"),
+            C("CurrencyCode", "char", 6, False, 3, collation=CI),
+            C("PostingDate", "date", 7, False),
         ],
-        primary_key=["ShipperID"],
-        primary_key_name="PK_Shippers",
-        indexes=[Index("PK_Shippers", ["ShipperID"], True, True, True)],
-        row_count_estimate=12,
-    )
-    employees = Table(
-        "dbo",
-        "Employees",
-        [
-            C("EmployeeID", "int", 1, False, identity=True),
-            C("ManagerID", "int", 2, True),
-            C("FullName", "nvarchar", 3, False, 150, collation=CI),
-            C("HireDate", "date", 4, False),
-            C("Salary", "decimal", 5, False, precision=12, scale=2),
-            C("Notes", "ntext", 6, True, collation=CI),
-            C("Photo", "varbinary", 7, True, -1),
-            C("BadgeCode", "char", 8, True, 10, collation=CI),
-        ],
-        primary_key=["EmployeeID"],
-        primary_key_name="PK_Employees",
-        indexes=[Index("PK_Employees", ["EmployeeID"], True, True, True)],
-        foreign_keys=[ForeignKey("FK_Employees_Manager", ["ManagerID"], "dbo", "Employees", ["EmployeeID"])],
-        checks=[CheckConstraint("CK_Employees_Salary", "([Salary]>(0))")],
-        row_count_estimate=1_204,
+        primary_key=["EntryId"],
+        indexes=[PK("PK_GLEntries", "EntryId"), Index("IX_GL_Journal", ["JournalId"])],
+        checks=[CheckConstraint("CK_GL_OneSided", "([DebitAmount]=(0) OR [CreditAmount]=(0))")],
+        row_count_estimate=96_400_220,
     )
     audit = Table(
         "dbo",
-        "AuditLog",
+        "AuditTrail",
         [
-            C("AuditID", "bigint", 1, False, identity=True),
-            C("TableName", "sysname", 2, False),
-            C("Payload", "xml", 3, True),
-            C("ChangedAt", "datetime2", 4, False, scale=3, default="(sysutcdatetime())"),
+            C("AuditId", "bigint", 1, False, identity=True),
+            C("TableName", "nvarchar", 2, False, 128, collation=CI),
+            C("RecordId", "bigint", 3, False),
+            C("Action", "char", 4, False, 1, collation=CI),
+            C("ChangedBy", "nvarchar", 5, False, 128, collation=CI),
+            C("ChangedAt", "datetime2", 6, False, scale=3, default="(sysutcdatetime())"),
         ],
-        primary_key=["AuditID"],
-        primary_key_name="PK_AuditLog",
-        indexes=[Index("PK_AuditLog", ["AuditID"], True, True, True)],
-        row_count_estimate=31_904_551,
+        primary_key=["AuditId"],
+        indexes=[PK("PK_AuditTrail", "AuditId")],
+        row_count_estimate=730_118_004,
     )
     return Snapshot(
         engine="sqlserver",
-        database="SalesDB",
+        database="CoreBanking",
         platform="on-prem",
         service="sqlserver",
-        server_version="Microsoft SQL Server 2016 (SP3) 13.0.6300.2 (X64)",
+        server_version="Microsoft SQL Server 2016 (SP3) 13.0.6300.2 (X64) Enterprise Edition",
         captured_at="2026-11-30T09:12:44+00:00",
-        tables=[audit, customers, employees, orders, lines, products, shippers],
+        tables=[accounts, audit, branches, cards, customers, gl, txns],
         code_objects=[
-            CodeObject("dbo", "vw_CustomerOrders", "view", "a1"),
-            CodeObject("dbo", "vw_SalesByMonth", "view", "a2"),
-            CodeObject("dbo", "usp_PlaceOrder", "procedure", "b1"),
-            CodeObject("dbo", "usp_ArchiveOrders", "procedure", "b2"),
-            CodeObject("dbo", "fn_OrderTotal", "function", "c1"),
-            CodeObject("dbo", "trg_Orders_Audit", "trigger", "d1", parent="Orders"),
-            CodeObject("dbo", "seq_InvoiceNo", "sequence"),
-            CodeObject("dbo", "Clients", "synonym"),
+            CodeObject("dbo", "vw_AccountBalances", "view", "a1"),
+            CodeObject("dbo", "vw_DailyPositions", "view", "a2"),
+            CodeObject("dbo", "usp_PostTransaction", "procedure", "b1"),
+            CodeObject("dbo", "usp_EndOfDay", "procedure", "b2"),
+            CodeObject("dbo", "fn_AvailableBalance", "function", "c1"),
+            CodeObject("dbo", "trg_Transactions_Audit", "trigger", "d1", parent="Transactions"),
+            CodeObject("dbo", "trg_Accounts_Audit", "trigger", "d2", parent="Accounts"),
+            CodeObject("dbo", "seq_JournalId", "sequence"),
+            CodeObject("dbo", "Ledger", "synonym"),
         ],
     )
 
 
+# --------------------------------------------------------------------------- Aurora PostgreSQL (target)
 def aurora_target() -> Snapshot:
+    branches = Table(
+        "core",
+        "branches",
+        [
+            C("branch_code", "character", 1, False, 6),
+            C("branch_name", "character varying", 2, False, 100),
+            C("ifsc", "character", 3, False, 11),
+            C("city", "character varying", 4, True, 60),
+        ],
+        primary_key=["branch_code"],
+        indexes=[PK("branches_pkey", "branch_code")],
+        row_count_estimate=412,
+    )
     customers = Table(
-        "public",
+        "core",
         "customers",
         [
-            C("customer_id", "integer", 1, False, identity=True),
-            C("first_name", "character varying", 2, False, 100),
-            C("last_name", "character varying", 3, False, 100),
-            C("email", "character varying", 4, False, 255),  # 320 -> 255: truncation
-            C("phone", "character varying", 5, True, 30),
-            C("is_active", "boolean", 6, False, default="true"),
-            C("created_at", "timestamp without time zone", 7, False, scale=6, default="now()"),
-            C("row_guid", "uuid", 8, False, default="gen_random_uuid()"),
+            C("customer_id", "bigint", 1, False, identity=True),
+            C("cif", "character varying", 2, False, 20),
+            C("full_name", "character varying", 3, False, 200),
+            C("date_of_birth", "date", 4, True),
+            C("national_id", "character varying", 5, True, 20),  # DEFECT: encryption lost
+            C("email", "character varying", 6, True, 320),
+            C("mobile_number", "character varying", 7, True, 20),
+            C("kyc_status", "character", 8, False, 1, default="'P'::bpchar"),
+            C(
+                "created_at",
+                "timestamp without time zone",
+                9,
+                False,
+                scale=6,
+                default="(now() AT TIME ZONE 'utc')",
+            ),
         ],
         primary_key=["customer_id"],
-        primary_key_name="customers_pkey",
-        indexes=[
-            Index("customers_pkey", ["customer_id"], True, True),
-            Index("ux_customers_email", ["email"], unique=True),
-            Index("ix_customers_last_name", ["last_name", "first_name"]),
-        ],
-        row_count_estimate=184_220,
+        indexes=[PK("customers_pkey", "customer_id"), Index("ux_customers_cif", ["cif"], unique=True)],
+        row_count_estimate=1_284_330,
     )
-    orders = Table(
-        "public",
-        "orders",
+    accounts = Table(
+        "core",
+        "accounts",
         [
-            C("order_id", "bigint", 1, False, identity=True),
-            C("customer_id", "integer", 2, False),
-            C("order_date", "date", 3, False, default="CURRENT_DATE"),  # datetime -> date
-            C(
-                "status", "character varying", 4, True, 20, default="'NEW'::character varying"
-            ),  # NOT NULL lost
-            C("order_total", "numeric", 5, False, precision=12, scale=2, default="0"),  # money scale 4 -> 2
-            C("shipper_id", "integer", 6, True),
-            C("shipped_at", "timestamp with time zone", 7, True, scale=6),
-            C("total_with_tax", "numeric", 8, True, precision=19, scale=4),
+            C("account_id", "bigint", 1, False, identity=True),
+            C("account_number", "character varying", 2, False, 20),
+            C("customer_id", "bigint", 3, False),
+            C("branch_code", "character", 4, False, 6),
+            C("product_code", "character varying", 5, False, 10),
+            C("currency_code", "character", 6, False, 3),
+            C("balance", "numeric", 7, False, precision=18, scale=2, default="0"),  # DEFECT: scale 4 -> 2
+            C("available_balance", "numeric", 8, False, precision=19, scale=4, default="0"),
+            C("overdraft_limit", "numeric", 9, True, precision=19, scale=4),
+            C("status", "character", 10, True, 1),  # DEFECT: NOT NULL lost
+            C("opened_on", "date", 11, False),
         ],
-        primary_key=["order_id"],
-        primary_key_name="orders_pkey",
+        primary_key=["account_id"],
         indexes=[
-            Index("orders_pkey", ["order_id"], True, True),
-            Index("ix_orders_customer", ["customer_id", "order_date"]),
-        ],  # IX_Orders_Status missing
-        foreign_keys=[
-            ForeignKey(
-                "fk_orders_customers",
-                ["customer_id"],
-                "public",
-                "customers",
-                ["customer_id"],
-                "NO ACTION",
-                "NO ACTION",
-            )
-        ],  # FK to shippers missing
-        checks=[CheckConstraint("ck_orders_total", "CHECK ((order_total >= (0)::numeric))")],
-        row_count_estimate=2_409_950,
-    )
-    lines = Table(
-        "public",
-        "order_lines",
-        [
-            C("order_id", "bigint", 1, False),
-            C("line_no", "smallint", 2, False),
-            C("product_id", "integer", 3, False),
-            C("quantity", "integer", 4, False),
-            C("unit_price", "numeric", 5, False, precision=10, scale=2),
-            C("discount", "real", 6, False, default="0"),
-            C("line_guid", "uuid", 7, False),
-            C("loaded_by", "character varying", 8, False, 64),  # NOT NULL, no default
-        ],
-        primary_key=["order_id", "line_no"],
-        primary_key_name="order_lines_pkey",
-        indexes=[
-            Index("order_lines_pkey", ["order_id", "line_no"], True, True),
-            Index("ix_order_lines_product", ["product_id"]),
+            PK("accounts_pkey", "account_id"),
+            Index("ux_accounts_number", ["account_number"], unique=True),
+            Index("ix_accounts_customer", ["customer_id"]),
         ],
         foreign_keys=[
-            ForeignKey("fk_order_lines_orders", ["order_id"], "public", "orders", ["order_id"], "CASCADE"),
-            ForeignKey("fk_order_lines_products", ["product_id"], "public", "products", ["product_id"]),
+            ForeignKey("fk_accounts_customers", ["customer_id"], "core", "customers", ["customer_id"]),
+            ForeignKey("fk_accounts_branches", ["branch_code"], "core", "branches", ["branch_code"]),
         ],
-        checks=[CheckConstraint("ck_order_lines_qty", "CHECK ((quantity > 0))")],
-        row_count_estimate=9_877_102,
-    )
-    products = Table(
-        "public",
-        "products",
+        checks=[CheckConstraint("ck_accounts_overdraft", "CHECK ((overdraft_limit >= (0)::numeric))")],
+        row_count_estimate=2_906_114,
+    )  # DEFECT: status check lost
+    txns = Table(
+        "core",
+        "transactions",
         [
-            C("product_id", "integer", 1, False, identity=True),
-            C("sku", "character varying", 2, False, 40),
-            C("name", "character varying", 3, False, 200),
-            C("description", "text", 4, True),
-            C("list_price", "numeric", 5, False, precision=19, scale=4),
-            C("weight_kg", "double precision", 6, True),  # exact -> approximate
-            C("discontinued", "boolean", 7, False, default="false"),
+            C("txn_id", "bigint", 1, False),  # DEFECT: identity lost
+            C("account_id", "bigint", 2, False),
+            C("txn_ref", "uuid", 3, False),
+            C("txn_type", "character", 4, False, 2),
+            C("amount", "double precision", 5, False),  # DEFECT: money -> float
+            C("currency_code", "character", 6, False, 3),
+            C("booking_ts", "timestamp without time zone", 7, False, scale=6),  # DEFECT: offset dropped
+            C("value_date", "date", 8, False),
+            C("narrative", "character varying", 9, True, 140),
+            C("channel_code", "character varying", 10, False, 10),
         ],
-        primary_key=["product_id"],
-        primary_key_name="products_pkey",
-        indexes=[Index("products_pkey", ["product_id"], True, True)],  # UX_Products_Sku missing
-        row_count_estimate=12_450,
-    )
-    shippers = Table(
-        "public",
-        "shippers",
+        primary_key=["txn_id"],
+        indexes=[PK("transactions_pkey", "txn_id"), Index("ux_transactions_ref", ["txn_ref"], unique=True)],
+        checks=[CheckConstraint("ck_transactions_amount", "CHECK ((amount <> (0)::double precision))")],
+        row_count_estimate=412_876_990,
+    )  # DEFECT: FK + index missing
+    cards = Table(
+        "core",
+        "cards",
         [
-            C("shipper_id", "integer", 1, False),  # identity lost
-            C("company_name", "character varying", 2, False, 80),
-            C("phone", "character varying", 3, True, 24),
+            C("card_id", "bigint", 1, False, identity=True),
+            C("account_id", "bigint", 2, False),
+            C("card_number", "character varying", 3, False, 19),  # DEFECT: PAN in clear
+            C("expiry_month", "smallint", 4, False),
+            C("expiry_year", "smallint", 5, False),
+            C("cvv2", "character", 6, True, 3),  # DEFECT: CVV migrated
+            C("card_status", "character", 7, False, 1),
         ],
-        primary_key=["shipper_id"],
-        primary_key_name="shippers_pkey",
-        indexes=[Index("shippers_pkey", ["shipper_id"], True, True)],
-        row_count_estimate=12,
+        primary_key=["card_id"],
+        indexes=[PK("cards_pkey", "card_id")],
+        foreign_keys=[ForeignKey("fk_cards_accounts", ["account_id"], "core", "accounts", ["account_id"])],
+        row_count_estimate=1_902_455,
     )
-    employees = Table(
-        "public",
-        "employees",
+    gl = Table(
+        "core",
+        "gl_entries",
         [
-            C("employee_id", "integer", 1, False, identity=True),
-            C("manager_id", "integer", 2, True),
-            C("full_name", "character varying", 3, False, 150),
-            C("hire_date", "date", 4, False),
-            C("salary", "numeric", 5, False, precision=12, scale=2),
-            C("notes", "text", 6, True),
-            C("photo", "bytea", 7, True),
-            C("badge_code", "character varying", 8, True, 10),
+            C("entry_id", "bigint", 1, False, identity=True),
+            C("journal_id", "bigint", 2, False),
+            C("gl_code", "character varying", 3, False, 12),
+            C("debit_amount", "numeric", 4, False, precision=19, scale=4, default="0"),
+            C("credit_amount", "numeric", 5, False, precision=19, scale=4, default="0"),
+            C("currency_code", "character", 6, False, 3),
+            C("posting_date", "date", 7, False),
         ],
-        primary_key=["employee_id"],
-        primary_key_name="employees_pkey",
-        indexes=[Index("employees_pkey", ["employee_id"], True, True)],
-        foreign_keys=[
-            ForeignKey("fk_employees_manager", ["manager_id"], "public", "employees", ["employee_id"])
-        ],
-        row_count_estimate=1_204,
-    )  # CK_Employees_Salary missing
+        primary_key=["entry_id"],
+        indexes=[PK("gl_entries_pkey", "entry_id"), Index("ix_gl_journal", ["journal_id"])],
+        checks=[CheckConstraint("ck_gl_one_sided", "CHECK (((debit_amount = 0) OR (credit_amount = 0)))")],
+        row_count_estimate=96_400_220,
+    )
     flyway = Table(
-        "public",
+        "core",
         "flyway_schema_history",
         [
             C("installed_rank", "integer", 1, False),
             C("version", "character varying", 2, True, 50),
         ],
         primary_key=["installed_rank"],
-        row_count_estimate=41,
+        row_count_estimate=57,
     )
-    return Snapshot(
+    return Snapshot(  # DEFECT: audit_trail missing
         engine="postgres",
-        database="salesdb",
+        database="corebanking",
         platform="aws",
         service="aurora-postgresql",
         server_version="PostgreSQL 16.4 on aarch64-unknown-linux-gnu",
         captured_at="2026-11-30T09:13:02+00:00",
-        tables=[customers, employees, flyway, lines, orders, products, shippers],
+        region="us-east-1",  # DEFECT: outside India
+        tables=[accounts, branches, cards, customers, flyway, gl, txns],
         code_objects=[
-            CodeObject("public", "vw_customer_orders", "view", "x1"),
-            CodeObject("public", "usp_place_order", "procedure", "x2"),
-            CodeObject("public", "fn_order_total", "function", "x3"),
-            CodeObject("public", "seq_invoice_no", "sequence"),
+            CodeObject("core", "vw_account_balances", "view", "x1"),
+            CodeObject("core", "usp_post_transaction", "procedure", "x2"),
+            CodeObject("core", "fn_available_balance", "function", "x3"),
+            CodeObject("core", "trg_accounts_audit", "trigger", "x4", parent="accounts"),
+            CodeObject("core", "seq_journal_id", "sequence"),
         ],
     )
 
 
-# --------------------------------------------------------------------------- Oracle -> AlloyDB
+# --------------------------------------------------------------------------- Oracle LOANS (source)
 def oracle_source() -> Snapshot:
-    dept = Table(
-        "HR",
-        "DEPARTMENTS",
+    loans = Table(
+        "LOANS",
+        "LOAN_ACCOUNTS",
         [
-            C("DEPARTMENT_ID", "NUMBER", 1, False, precision=4, scale=0),
-            C("DEPARTMENT_NAME", "VARCHAR2", 2, False, 30),
-            C("MANAGER_ID", "NUMBER", 3, True, precision=6, scale=0),
-            C("LOCATION_ID", "NUMBER", 4, True, precision=4, scale=0),
+            C("LOAN_ID", "NUMBER", 1, False, precision=12, scale=0),
+            C("CUSTOMER_ID", "NUMBER", 2, False, precision=12, scale=0),
+            C("PRODUCT_CODE", "VARCHAR2", 3, False, 10),
+            C("BRANCH_CODE", "VARCHAR2", 4, False, 6),
+            C("PRINCIPAL_AMT", "NUMBER", 5, False, precision=18, scale=2),
+            C("INTEREST_RATE", "NUMBER", 6, False, precision=7, scale=4),
+            C("DISBURSED_ON", "DATE", 7, False),
+            C("MATURITY_DATE", "DATE", 8, False),
+            C("STATUS", "VARCHAR2", 9, False, 10, default="'ACTIVE'"),
+            C("PAN_NUMBER", "VARCHAR2", 10, True, 10),
+            C("REVIEW_SEQ", "NUMBER", 11, True),
         ],
-        primary_key=["DEPARTMENT_ID"],
-        primary_key_name="DEPT_ID_PK",
-        indexes=[Index("DEPT_ID_PK", ["DEPARTMENT_ID"], True, True)],
-        row_count_estimate=27,
-    )
-    emp = Table(
-        "HR",
-        "EMPLOYEES",
-        [
-            C("EMPLOYEE_ID", "NUMBER", 1, False, precision=6, scale=0),
-            C("FIRST_NAME", "VARCHAR2", 2, True, 20),
-            C("LAST_NAME", "VARCHAR2", 3, False, 25),
-            C("EMAIL", "VARCHAR2", 4, False, 25),
-            C("PHONE_NUMBER", "VARCHAR2", 5, True, 20),
-            C("HIRE_DATE", "DATE", 6, False, default="SYSDATE"),
-            C("JOB_ID", "VARCHAR2", 7, False, 10),
-            C("SALARY", "NUMBER", 8, True, precision=8, scale=2),
-            C("COMMISSION_PCT", "NUMBER", 9, True, precision=2, scale=2),
-            C("MANAGER_ID", "NUMBER", 10, True, precision=6, scale=0),
-            C("DEPARTMENT_ID", "NUMBER", 11, True, precision=4, scale=0),
-            C("BONUS", "NUMBER", 12, True),
-            C("BIO", "CLOB", 13, True),
-            C("UPDATED_AT", "TIMESTAMP WITH TIME ZONE", 14, True, scale=6),
-        ],
-        primary_key=["EMPLOYEE_ID"],
-        primary_key_name="EMP_EMP_ID_PK",
+        primary_key=["LOAN_ID"],
         indexes=[
-            Index("EMP_EMP_ID_PK", ["EMPLOYEE_ID"], True, True),
-            Index("EMP_EMAIL_UK", ["EMAIL"], unique=True),
-            Index("EMP_DEPARTMENT_IX", ["DEPARTMENT_ID"]),
-            Index("EMP_NAME_IX", ["LAST_NAME", "FIRST_NAME"]),
+            PK("LOAN_ACCOUNTS_PK", "LOAN_ID"),
+            Index("LOAN_CUST_IX", ["CUSTOMER_ID"]),
+            Index("LOAN_PRODUCT_IX", ["PRODUCT_CODE", "STATUS"]),
         ],
-        foreign_keys=[
-            ForeignKey("EMP_DEPT_FK", ["DEPARTMENT_ID"], "HR", "DEPARTMENTS", ["DEPARTMENT_ID"]),
-            ForeignKey("EMP_MANAGER_FK", ["MANAGER_ID"], "HR", "EMPLOYEES", ["EMPLOYEE_ID"]),
-        ],
-        checks=[CheckConstraint("EMP_SALARY_MIN", "salary > 0")],
-        row_count_estimate=107,
+        checks=[CheckConstraint("LOAN_RATE_CK", "interest_rate between 0 and 100")],
+        row_count_estimate=3_402_118,
     )
-    hist = Table(
-        "HR",
-        "JOB_HISTORY",
+    sched = Table(
+        "LOANS",
+        "REPAYMENT_SCHEDULE",
         [
-            C("EMPLOYEE_ID", "NUMBER", 1, False, precision=6, scale=0),
-            C("START_DATE", "DATE", 2, False),
-            C("END_DATE", "DATE", 3, False),
-            C("JOB_ID", "VARCHAR2", 4, False, 10),
-            C("DEPARTMENT_ID", "NUMBER", 5, True, precision=4, scale=0),
+            C("LOAN_ID", "NUMBER", 1, False, precision=12, scale=0),
+            C("INSTALLMENT_NO", "NUMBER", 2, False, precision=4, scale=0),
+            C("DUE_DATE", "DATE", 3, False),
+            C("EMI_AMT", "NUMBER", 4, False, precision=18, scale=2),
+            C("PRINCIPAL_COMPONENT", "NUMBER", 5, False, precision=18, scale=2),
+            C("INTEREST_COMPONENT", "NUMBER", 6, False, precision=18, scale=2),
+            C("PAID_FLAG", "CHAR", 7, False, 1, default="'N'"),
         ],
-        primary_key=["EMPLOYEE_ID", "START_DATE"],
-        primary_key_name="JHIST_EMP_ID_ST_DATE_PK",
-        indexes=[Index("JHIST_EMP_ID_ST_DATE_PK", ["EMPLOYEE_ID", "START_DATE"], True, True)],
-        foreign_keys=[ForeignKey("JHIST_EMP_FK", ["EMPLOYEE_ID"], "HR", "EMPLOYEES", ["EMPLOYEE_ID"])],
-        checks=[CheckConstraint("JHIST_DATE_INTERVAL", "end_date > start_date")],
-        row_count_estimate=10,
+        primary_key=["LOAN_ID", "INSTALLMENT_NO"],
+        indexes=[PK("REPAY_SCHED_PK", "LOAN_ID", "INSTALLMENT_NO")],
+        foreign_keys=[ForeignKey("REPAY_LOAN_FK", ["LOAN_ID"], "LOANS", "LOAN_ACCOUNTS", ["LOAN_ID"])],
+        row_count_estimate=118_200_441,
+    )
+    accr = Table(
+        "LOANS",
+        "INTEREST_ACCRUALS",
+        [
+            C("ACCRUAL_ID", "NUMBER", 1, False, precision=15, scale=0),
+            C("LOAN_ID", "NUMBER", 2, False, precision=12, scale=0),
+            C("ACCRUAL_DATE", "DATE", 3, False),
+            C("ACCRUED_AMT", "NUMBER", 4, False),
+            C("DAY_COUNT_BASIS", "VARCHAR2", 5, False, 10),
+        ],
+        primary_key=["ACCRUAL_ID"],
+        indexes=[PK("ACCRUALS_PK", "ACCRUAL_ID")],
+        foreign_keys=[ForeignKey("ACCR_LOAN_FK", ["LOAN_ID"], "LOANS", "LOAN_ACCOUNTS", ["LOAN_ID"])],
+        row_count_estimate=902_557_310,
+        partitioned=True,
+    )
+    coll = Table(
+        "LOANS",
+        "COLLATERAL",
+        [
+            C("COLLATERAL_ID", "NUMBER", 1, False, precision=12, scale=0),
+            C("LOAN_ID", "NUMBER", 2, False, precision=12, scale=0),
+            C("COLLATERAL_TYPE", "VARCHAR2", 3, False, 20),
+            C("VALUATION_AMT", "NUMBER", 4, False, precision=18, scale=2),
+            C("VALUED_ON", "DATE", 5, False),
+        ],
+        primary_key=["COLLATERAL_ID"],
+        indexes=[PK("COLLATERAL_PK", "COLLATERAL_ID")],
+        foreign_keys=[ForeignKey("COLL_LOAN_FK", ["LOAN_ID"], "LOANS", "LOAN_ACCOUNTS", ["LOAN_ID"])],
+        row_count_estimate=1_090_004,
     )
     return Snapshot(
         engine="oracle",
-        database="ORCLPDB1",
+        database="LOANPDB",
         platform="on-prem",
         service="oracle",
         server_version="Oracle 19.21.0.0.0",
         captured_at="2026-11-30T10:02:10+00:00",
-        tables=[dept, emp, hist],
+        tables=[coll, accr, loans, sched],
         code_objects=[
-            CodeObject("HR", "EMP_DETAILS_VIEW", "view"),
-            CodeObject("HR", "EMP_PKG", "package"),
-            CodeObject("HR", "SECURE_DML", "procedure"),
-            CodeObject("HR", "ADD_JOB_HISTORY", "procedure"),
-            CodeObject("HR", "UPDATE_JOB_HISTORY", "trigger", parent="EMPLOYEES"),
-            CodeObject("HR", "EMPLOYEES_SEQ", "sequence"),
-            CodeObject("HR", "DEPARTMENTS_SEQ", "sequence"),
+            CodeObject("LOANS", "V_LOAN_BOOK", "view"),
+            CodeObject("LOANS", "LOAN_PKG", "package"),
+            CodeObject("LOANS", "PROC_ACCRUE_INTEREST", "procedure"),
+            CodeObject("LOANS", "PROC_RECALC_SCHEDULE", "procedure"),
+            CodeObject("LOANS", "TRG_LOAN_STATUS_HIST", "trigger", parent="LOAN_ACCOUNTS"),
+            CodeObject("LOANS", "LOAN_ID_SEQ", "sequence"),
         ],
     )
 
 
+# --------------------------------------------------------------------------- AlloyDB (target)
 def alloydb_target() -> Snapshot:
-    dept = Table(
-        "hr",
-        "departments",
+    loans = Table(
+        "loans",
+        "loan_accounts",
         [
-            C("department_id", "smallint", 1, False),
-            C("department_name", "character varying", 2, False, 30),
-            C("manager_id", "integer", 3, True),
-            C("location_id", "smallint", 4, True),
+            C("loan_id", "bigint", 1, False),
+            C("customer_id", "bigint", 2, False),
+            C("product_code", "character varying", 3, False, 10),
+            C("branch_code", "character varying", 4, False, 6),
+            C("principal_amt", "numeric", 5, False, precision=18, scale=2),
+            C("interest_rate", "numeric", 6, False, precision=7, scale=4),
+            C("disbursed_on", "date", 7, False),  # Oracle DATE -> date
+            C("maturity_date", "date", 8, False),
+            C("status", "character varying", 9, False, 10, default="'ACTIVE'::character varying"),
+            C("pan_number", "character varying", 10, True, 10),
+            C("review_seq", "bigint", 11, True),  # unconstrained NUMBER
         ],
-        primary_key=["department_id"],
-        primary_key_name="dept_id_pk",
-        indexes=[Index("dept_id_pk", ["department_id"], True, True)],
-        row_count_estimate=27,
-    )
-    emp = Table(
-        "hr",
-        "employees",
-        [
-            C("employee_id", "integer", 1, False),
-            C("first_name", "character varying", 2, True, 20),
-            C("last_name", "character varying", 3, False, 25),
-            C("email", "character varying", 4, False, 25),
-            C("phone_number", "character varying", 5, True, 20),
-            C("hire_date", "date", 6, False, default="CURRENT_DATE"),  # Oracle DATE -> date
-            C("job_id", "character varying", 7, False, 10),
-            C("salary", "numeric", 8, True, precision=8, scale=2),
-            C("commission_pct", "numeric", 9, True, precision=2, scale=2),
-            C("manager_id", "integer", 10, True),
-            C("department_id", "smallint", 11, True),
-            C("bonus", "bigint", 12, True),  # unconstrained NUMBER -> bigint
-            C("bio", "text", 13, True),
-            C("updated_at", "timestamp with time zone", 14, True, scale=6),
-        ],
-        primary_key=["employee_id"],
-        primary_key_name="emp_emp_id_pk",
+        primary_key=["loan_id"],
         indexes=[
-            Index("emp_emp_id_pk", ["employee_id"], True, True),
-            Index("emp_email_uk", ["email"], unique=True),
-            Index("emp_department_ix", ["department_id"]),
-            Index("emp_name_ix", ["last_name", "first_name"]),
+            PK("loan_accounts_pk", "loan_id"),
+            Index("loan_cust_ix", ["customer_id"]),
+        ],  # product ix missing
+        checks=[
+            CheckConstraint(
+                "loan_rate_ck",
+                "CHECK (((interest_rate >= (0)::numeric) AND (interest_rate <= (100)::numeric)))",
+            )
         ],
-        foreign_keys=[
-            ForeignKey("emp_dept_fk", ["department_id"], "hr", "departments", ["department_id"]),
-            ForeignKey("emp_manager_fk", ["manager_id"], "hr", "employees", ["employee_id"]),
-        ],
-        checks=[CheckConstraint("emp_salary_min", "CHECK ((salary > (0)::numeric))")],
-        row_count_estimate=107,
+        row_count_estimate=3_402_118,
     )
-    hist = Table(
-        "hr",
-        "job_history",
+    sched = Table(
+        "loans",
+        "repayment_schedule",
         [
-            C("employee_id", "integer", 1, False),
-            C("start_date", "timestamp without time zone", 2, False, scale=0),
-            C("end_date", "timestamp without time zone", 3, False, scale=0),
-            C("job_id", "character varying", 4, False, 10),
-            C("department_id", "smallint", 5, True),
+            C("loan_id", "bigint", 1, False),
+            C("installment_no", "smallint", 2, False),
+            C("due_date", "timestamp without time zone", 3, False, scale=0),
+            C("emi_amt", "numeric", 4, False, precision=18, scale=2),
+            C("principal_component", "numeric", 5, False, precision=18, scale=2),
+            C("interest_component", "numeric", 6, False, precision=18, scale=2),
+            C("paid_flag", "character", 7, False, 1, default="'N'::bpchar"),
         ],
-        primary_key=["employee_id", "start_date"],
-        primary_key_name="jhist_emp_id_st_date_pk",
-        indexes=[Index("jhist_emp_id_st_date_pk", ["employee_id", "start_date"], True, True)],
-        foreign_keys=[ForeignKey("jhist_emp_fk", ["employee_id"], "hr", "employees", ["employee_id"])],
-        row_count_estimate=10,
-    )  # JHIST_DATE_INTERVAL missing
+        primary_key=["loan_id", "installment_no"],
+        indexes=[PK("repay_sched_pk", "loan_id", "installment_no")],
+        foreign_keys=[ForeignKey("repay_loan_fk", ["loan_id"], "loans", "loan_accounts", ["loan_id"])],
+        row_count_estimate=118_200_441,
+    )
+    accr = Table(
+        "loans",
+        "interest_accruals",
+        [
+            C("accrual_id", "bigint", 1, False),
+            C("loan_id", "bigint", 2, False),
+            C("accrual_date", "timestamp without time zone", 3, False, scale=0),
+            C("accrued_amt", "numeric", 4, False),
+            C("day_count_basis", "character varying", 5, False, 10),
+        ],
+        primary_key=["accrual_id"],
+        indexes=[PK("accruals_pk", "accrual_id")],
+        foreign_keys=[ForeignKey("accr_loan_fk", ["loan_id"], "loans", "loan_accounts", ["loan_id"])],
+        row_count_estimate=902_557_310,
+        partitioned=True,
+    )
+    coll = Table(
+        "loans",
+        "collateral",
+        [
+            C("collateral_id", "bigint", 1, False),
+            C("loan_id", "bigint", 2, False),
+            C("collateral_type", "character varying", 3, False, 20),
+            C("valuation_amt", "numeric", 4, False, precision=18, scale=2),
+            C("valued_on", "timestamp without time zone", 5, False, scale=0),
+        ],
+        primary_key=["collateral_id"],
+        indexes=[PK("collateral_pk", "collateral_id")],
+        foreign_keys=[ForeignKey("coll_loan_fk", ["loan_id"], "loans", "loan_accounts", ["loan_id"])],
+        row_count_estimate=1_090_004,
+    )
     return Snapshot(
         engine="postgres",
-        database="hr",
+        database="loans",
         platform="gcp",
         service="alloydb",
         server_version="PostgreSQL 16.3 (AlloyDB)",
         captured_at="2026-11-30T10:02:31+00:00",
-        tables=[dept, emp, hist],
+        region="asia-south1",
+        tables=[coll, accr, loans, sched],
         code_objects=[
-            CodeObject("hr", "emp_details_view", "view"),
-            CodeObject("hr", "secure_dml", "function"),
-            CodeObject("hr", "add_job_history", "procedure"),
-            CodeObject("hr", "employees_seq", "sequence"),
-            CodeObject("hr", "departments_seq", "sequence"),
+            CodeObject("loans", "v_loan_book", "view"),
+            CodeObject("loans", "proc_accrue_interest", "procedure"),
+            CodeObject("loans", "trg_loan_status_hist", "trigger", parent="loan_accounts"),
+            CodeObject("loans", "loan_id_seq", "sequence"),
         ],
     )
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    sqlserver_source().save(OUT / "sqlserver_salesdb.json")
-    aurora_target().save(OUT / "aurora_postgres_salesdb.json")
-    oracle_source().save(OUT / "oracle_hr.json")
-    alloydb_target().save(OUT / "alloydb_hr.json")
+    for old in OUT.glob("*.json"):
+        old.unlink()
+    sqlserver_source().save(OUT / "sqlserver_corebanking.json")
+    aurora_target().save(OUT / "aurora_postgres_corebanking.json")
+    oracle_source().save(OUT / "oracle_loans.json")
+    alloydb_target().save(OUT / "alloydb_loans.json")
     print(f"Wrote samples to {OUT}")
 
 

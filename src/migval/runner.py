@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import fnmatch
 import time
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
 from . import __version__
 from .compare.data import DataComparator
+from .compare.recon import run_reconciliations
 from .compare.schema import compare_schema
 from .config import Config
 from .connectors import get_connector
 from .findings import Result
+from .governance import apply_banking_policy, check_residency, check_sensitive, detect_region
 from .models import Snapshot
 
 Progress = Callable[[str], None]
@@ -53,9 +56,14 @@ def validate(
         src.save(Path(out_dir) / "source_snapshot.json")
         tgt.save(Path(out_dir) / "target_snapshot.json")
 
+    if not tgt.region:
+        tgt.region = detect_region(cfg.target)
+
     result = Result(source_label=cfg.source.display(), target_label=cfg.target.display())
     say("Comparing schemas")
     cmp = compare_schema(src, tgt, cfg.mapping, cfg.checks, result)
+    check_residency(tgt, cfg.residency.allowed_regions, result)
+    sensitive = check_sensitive(cfg, src, tgt, cmp.names, result)
 
     data_ran = False
     wants_data = cfg.checks.row_counts or cfg.checks.column_profile or cfg.checks.sample_rows > 0
@@ -71,14 +79,28 @@ def validate(
             lambda: get_connector(cfg.source),
             lambda: get_connector(cfg.target),
             progress=lambda t: say(f"  checked {t}"),
+            sensitive=set(sensitive),
+            mask_mode=cfg.sensitive_data.mask,
         ).run(pairs, result)
         data_ran = True
 
+    if cfg.reconciliation and not schema_only and live:
+        say(f"Reconciling {len(cfg.reconciliation)} control total(s)")
+        with get_connector(cfg.source) as sc, get_connector(cfg.target) as tc:
+            findings, summaries = run_reconciliations(cfg.reconciliation, src, tgt, cmp.names, sc, tc)
+        result.extend(findings)
+        result.metadata["reconciliation"] = summaries
+
+    if cfg.policy == "banking":
+        apply_banking_policy(result)
     _apply_ignores(result, cfg.checks.ignore_rules, cfg.checks.ignore_objects)
     _recount(result)
     result.metadata.update(
         {
             "project": cfg.project,
+            "run_id": str(uuid.uuid4()),
+            "policy": cfg.policy,
+            "approvers": cfg.evidence.approvers,
             "tool_version": __version__,
             "source": {
                 "engine": src.engine,
@@ -97,6 +119,7 @@ def validate(
                 "version": tgt.server_version,
                 "database": tgt.database,
                 "captured_at": tgt.captured_at,
+                "region": tgt.region,
                 "tables": len(tgt.tables),
                 "objects": len(tgt.code_objects),
             },

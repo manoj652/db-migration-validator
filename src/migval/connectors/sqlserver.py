@@ -95,7 +95,16 @@ class SqlServerConnector(Connector):
             FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id
             WHERE t.is_ms_shipped = 0 {self._schema_filter("s.name", self.scope)}""")
 
+    def _encrypted_expr(self) -> str:
+        """Always Encrypted exists from SQL Server 2016; older catalogs lack the column."""
+        has = self.scalar(
+            "SELECT COUNT(*) AS n FROM sys.all_columns "
+            "WHERE object_id = OBJECT_ID('sys.columns') AND name = 'encryption_type'"
+        )
+        return "CASE WHEN c.encryption_type IS NOT NULL THEN 1 ELSE 0 END" if has else "0"
+
     def _columns(self) -> list[Row]:
+        enc = self._encrypted_expr()
         return self.query(f"""
             SELECT s.name AS [schema], t.name AS [table], c.name AS name, c.column_id AS ordinal,
                    {_TYPE} AS data_type, c.is_nullable AS nullable,
@@ -106,7 +115,7 @@ class SqlServerConnector(Connector):
                    CASE WHEN {_TYPE} IN ('decimal','numeric','float') THEN c.precision END AS [precision],
                    CASE WHEN {_TYPE} IN ('decimal','numeric') OR {_TYPE} IN {_TIMEY} THEN c.scale END AS scale,
                    dc.definition AS [default], c.is_identity AS is_identity, c.is_computed AS is_computed,
-                   c.collation_name AS collation
+                   c.collation_name AS collation, {enc} AS encrypted
             FROM sys.columns c
             JOIN sys.tables t ON t.object_id = c.object_id
             JOIN sys.schemas s ON s.schema_id = t.schema_id

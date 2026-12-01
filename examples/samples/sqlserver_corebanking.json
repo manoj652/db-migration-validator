@@ -1,0 +1,1136 @@
+{
+  "engine": "sqlserver",
+  "database": "CoreBanking",
+  "server_version": "Microsoft SQL Server 2016 (SP3) 13.0.6300.2 (X64) Enterprise Edition",
+  "platform": "on-prem",
+  "service": "sqlserver",
+  "captured_at": "2026-11-30T09:12:44+00:00",
+  "region": null,
+  "tables": [
+    {
+      "schema": "dbo",
+      "name": "Accounts",
+      "columns": [
+        {
+          "name": "AccountId",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "AccountNumber",
+          "data_type": "varchar",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "CustomerId",
+          "data_type": "bigint",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "BranchCode",
+          "data_type": "char",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "ProductCode",
+          "data_type": "varchar",
+          "ordinal": 5,
+          "nullable": false,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "CurrencyCode",
+          "data_type": "char",
+          "ordinal": 6,
+          "nullable": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "Balance",
+          "data_type": "decimal",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": "((0))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "AvailableBalance",
+          "data_type": "decimal",
+          "ordinal": 8,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": "((0))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "OverdraftLimit",
+          "data_type": "decimal",
+          "ordinal": 9,
+          "nullable": true,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "Status",
+          "data_type": "char",
+          "ordinal": 10,
+          "nullable": false,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "OpenedOn",
+          "data_type": "date",
+          "ordinal": 11,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "AccountId"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "PK_Accounts",
+          "columns": [
+            "AccountId"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "UX_Accounts_Number",
+          "columns": [
+            "AccountNumber"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        },
+        {
+          "name": "IX_Accounts_Customer",
+          "columns": [
+            "CustomerId"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "FK_Accounts_Customers",
+          "columns": [
+            "CustomerId"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Customers",
+          "ref_columns": [
+            "CustomerId"
+          ],
+          "on_delete": null,
+          "on_update": null
+        },
+        {
+          "name": "FK_Accounts_Branches",
+          "columns": [
+            "BranchCode"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Branches",
+          "ref_columns": [
+            "BranchCode"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_Accounts_Status",
+          "expression": "([Status]='C' OR [Status]='D' OR [Status]='A')"
+        },
+        {
+          "name": "CK_Accounts_Overdraft",
+          "expression": "([OverdraftLimit]>=(0))"
+        }
+      ],
+      "row_count_estimate": 2906114,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "AuditTrail",
+      "columns": [
+        {
+          "name": "AuditId",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "TableName",
+          "data_type": "nvarchar",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 128,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "RecordId",
+          "data_type": "bigint",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "Action",
+          "data_type": "char",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "ChangedBy",
+          "data_type": "nvarchar",
+          "ordinal": 5,
+          "nullable": false,
+          "length": 128,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "ChangedAt",
+          "data_type": "datetime2",
+          "ordinal": 6,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 3,
+          "default": "(sysutcdatetime())",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "AuditId"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "PK_AuditTrail",
+          "columns": [
+            "AuditId"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 730118004,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Branches",
+      "columns": [
+        {
+          "name": "BranchCode",
+          "data_type": "char",
+          "ordinal": 1,
+          "nullable": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "BranchName",
+          "data_type": "nvarchar",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 100,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "IFSC",
+          "data_type": "char",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 11,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "City",
+          "data_type": "nvarchar",
+          "ordinal": 4,
+          "nullable": true,
+          "length": 60,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "BranchCode"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "PK_Branches",
+          "columns": [
+            "BranchCode"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 412,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Cards",
+      "columns": [
+        {
+          "name": "CardId",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "AccountId",
+          "data_type": "bigint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "CardNumber",
+          "data_type": "varchar",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 19,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": true
+        },
+        {
+          "name": "ExpiryMonth",
+          "data_type": "tinyint",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "ExpiryYear",
+          "data_type": "smallint",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "CVV2",
+          "data_type": "char",
+          "ordinal": 6,
+          "nullable": true,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "CardStatus",
+          "data_type": "char",
+          "ordinal": 7,
+          "nullable": false,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "CardId"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "PK_Cards",
+          "columns": [
+            "CardId"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "FK_Cards_Accounts",
+          "columns": [
+            "AccountId"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Accounts",
+          "ref_columns": [
+            "AccountId"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [],
+      "row_count_estimate": 1902455,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Customers",
+      "columns": [
+        {
+          "name": "CustomerId",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "CIF",
+          "data_type": "varchar",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "FullName",
+          "data_type": "nvarchar",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 200,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "DateOfBirth",
+          "data_type": "date",
+          "ordinal": 4,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "NationalId",
+          "data_type": "varchar",
+          "ordinal": 5,
+          "nullable": true,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": true
+        },
+        {
+          "name": "Email",
+          "data_type": "nvarchar",
+          "ordinal": 6,
+          "nullable": true,
+          "length": 320,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "MobileNumber",
+          "data_type": "varchar",
+          "ordinal": 7,
+          "nullable": true,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "KycStatus",
+          "data_type": "char",
+          "ordinal": 8,
+          "nullable": false,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": "('P')",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "CreatedAt",
+          "data_type": "datetime2",
+          "ordinal": 9,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 7,
+          "default": "(sysutcdatetime())",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "CustomerId"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "PK_Customers",
+          "columns": [
+            "CustomerId"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "UX_Customers_CIF",
+          "columns": [
+            "CIF"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 1284330,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "GLEntries",
+      "columns": [
+        {
+          "name": "EntryId",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "JournalId",
+          "data_type": "bigint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "GLCode",
+          "data_type": "varchar",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 12,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "DebitAmount",
+          "data_type": "decimal",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": "((0))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "CreditAmount",
+          "data_type": "decimal",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": "((0))",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "CurrencyCode",
+          "data_type": "char",
+          "ordinal": 6,
+          "nullable": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "PostingDate",
+          "data_type": "date",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "EntryId"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "PK_GLEntries",
+          "columns": [
+            "EntryId"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "IX_GL_Journal",
+          "columns": [
+            "JournalId"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [
+        {
+          "name": "CK_GL_OneSided",
+          "expression": "([DebitAmount]=(0) OR [CreditAmount]=(0))"
+        }
+      ],
+      "row_count_estimate": 96400220,
+      "partitioned": false
+    },
+    {
+      "schema": "dbo",
+      "name": "Transactions",
+      "columns": [
+        {
+          "name": "TxnId",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "AccountId",
+          "data_type": "bigint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "TxnRef",
+          "data_type": "uniqueidentifier",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "TxnType",
+          "data_type": "char",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 2,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "Amount",
+          "data_type": "money",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "CurrencyCode",
+          "data_type": "char",
+          "ordinal": 6,
+          "nullable": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "BookingTs",
+          "data_type": "datetimeoffset",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 7,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "ValueDate",
+          "data_type": "date",
+          "ordinal": 8,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "Narrative",
+          "data_type": "nvarchar",
+          "ordinal": 9,
+          "nullable": true,
+          "length": 140,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        },
+        {
+          "name": "ChannelCode",
+          "data_type": "varchar",
+          "ordinal": 10,
+          "nullable": false,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": "SQL_Latin1_General_CP1_CI_AS",
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "TxnId"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "PK_Transactions",
+          "columns": [
+            "TxnId"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "UX_Transactions_Ref",
+          "columns": [
+            "TxnRef"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        },
+        {
+          "name": "IX_Transactions_Account_Booking",
+          "columns": [
+            "AccountId",
+            "BookingTs"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "FK_Transactions_Accounts",
+          "columns": [
+            "AccountId"
+          ],
+          "ref_schema": "dbo",
+          "ref_table": "Accounts",
+          "ref_columns": [
+            "AccountId"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "CK_Transactions_Amount",
+          "expression": "([Amount]<>(0))"
+        }
+      ],
+      "row_count_estimate": 412877051,
+      "partitioned": true
+    }
+  ],
+  "code_objects": [
+    {
+      "schema": "dbo",
+      "name": "vw_AccountBalances",
+      "kind": "view",
+      "definition_hash": "a1",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "vw_DailyPositions",
+      "kind": "view",
+      "definition_hash": "a2",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "usp_PostTransaction",
+      "kind": "procedure",
+      "definition_hash": "b1",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "usp_EndOfDay",
+      "kind": "procedure",
+      "definition_hash": "b2",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "fn_AvailableBalance",
+      "kind": "function",
+      "definition_hash": "c1",
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "trg_Transactions_Audit",
+      "kind": "trigger",
+      "definition_hash": "d1",
+      "parent": "Transactions"
+    },
+    {
+      "schema": "dbo",
+      "name": "trg_Accounts_Audit",
+      "kind": "trigger",
+      "definition_hash": "d2",
+      "parent": "Accounts"
+    },
+    {
+      "schema": "dbo",
+      "name": "seq_JournalId",
+      "kind": "sequence",
+      "definition_hash": null,
+      "parent": null
+    },
+    {
+      "schema": "dbo",
+      "name": "Ledger",
+      "kind": "synonym",
+      "definition_hash": null,
+      "parent": null
+    }
+  ]
+}

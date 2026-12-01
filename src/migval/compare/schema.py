@@ -368,7 +368,7 @@ class SchemaComparator:
                 "*",
                 f"{len(ci)} source text column(s) use case-insensitive collation; the target compares "
                 "case-sensitively, so WHERE, JOIN, GROUP BY and UNIQUE behave differently",
-                ci[:20],
+                ci[:5] + ([f"… and {len(ci) - 5} more"] if len(ci) > 5 else []),
                 None,
                 "Use a nondeterministic ICU collation / citext on the target, or normalise case in queries.",
                 "MV-COLLATION-CI",

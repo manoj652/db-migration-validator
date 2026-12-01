@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from migval.rules import RULES
+from migval.rules import BANKING_ESCALATIONS, RULES
 
 GROUPS = [
     ("Tables & columns", ("MV-TBL", "MV-SCHEMA", "MV-COL")),
@@ -11,6 +11,8 @@ GROUPS = [
     ("Keys, indexes, constraints", ("MV-PK", "MV-FK", "MV-UQ", "MV-IDX", "MV-CHECK", "MV-WAREHOUSE")),
     ("Code objects", ("MV-CODE",)),
     ("Data", ("MV-ROWCOUNT", "MV-PROFILE", "MV-SAMPLE", "MV-DATA")),
+    ("Reconciliation (control totals)", ("MV-RECON",)),
+    ("Sensitive data & compliance", ("MV-PII", "MV-PCI", "MV-ENCRYPTION", "MV-RESIDENCY")),
 ]
 
 
@@ -28,6 +30,9 @@ def render() -> str:
             if rid.startswith(prefixes):
                 out.append(f"| `{rid}` | {sev} | {desc} |")
         out.append("")
+    out += ["## Banking policy", "", "`policy: banking` raises these to **error**:", ""]
+    out += [f"* {r}" for r in BANKING_ESCALATIONS]
+    out.append("")
     return "\n".join(out)
 
 

@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from ..config import Connection, Scope
+from ..governance import detect_region
 from ..models import CheckConstraint, CodeObject, Column, ForeignKey, Index, Snapshot, Table
 from ..types import Canon
 
@@ -198,6 +199,7 @@ class Connector(ABC):
                     is_identity=bool(r.get("is_identity")),
                     is_computed=bool(r.get("is_computed")),
                     collation=r.get("collation"),
+                    encrypted=bool(r.get("encrypted")),
                 )
             )
 
@@ -268,6 +270,7 @@ class Connector(ABC):
             platform=self.conn.platform,
             service=self.conn.service,
             captured_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            region=detect_region(self.conn),
             tables=sorted(tables.values(), key=lambda t: (t.schema.lower(), t.name.lower())),
             code_objects=sorted(objects, key=lambda o: (o.kind, o.schema.lower(), o.name.lower())),
         )

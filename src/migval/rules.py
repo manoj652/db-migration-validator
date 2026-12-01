@@ -64,4 +64,31 @@ RULES: dict[str, tuple[str, str]] = {
     "MV-SAMPLE-DIFF": ("error", "Sampled row values differ"),
     "MV-SAMPLE-NOPK": ("info", "Row sampling skipped: no usable primary key"),
     "MV-DATA-ERROR": ("warning", "A data check query failed for this table"),
+    # reconciliation (control totals)
+    "MV-RECON-PASS": ("info", "Control total reconciles exactly for every group"),
+    "MV-RECON-MISMATCH": ("error", "Control total (count or sum) differs for a group"),
+    "MV-RECON-GROUP-MISSING": ("error", "A group (currency, branch, GL code ...) exists on one side only"),
+    "MV-RECON-ERROR": ("error", "A reconciliation could not run (missing table/column or query error)"),
+    # sensitive data & compliance
+    "MV-PII-INVENTORY": ("info", "Sensitive columns in scope (card, account, national id, personal data)"),
+    "MV-PCI-SAD-STORED": ("error", "CVV / PIN / track data stored: PCI DSS forbids it after authorisation"),
+    "MV-ENCRYPTION-LOST": ("error", "Column encrypted at source is clear text on the target"),
+    "MV-PCI-PAN-CLEAR": ("warning", "Card number column is plain text on the target; confirm tokenisation"),
+    "MV-RESIDENCY": ("error", "Target region is outside the approved regions"),
+    "MV-RESIDENCY-UNKNOWN": ("warning", "Target region could not be determined; residency not verified"),
+    "MV-RESIDENCY-OK": ("info", "Target region is approved"),
 }
+
+# Rules the `policy: banking` preset raises to error (see governance.apply_banking_policy).
+BANKING_ESCALATIONS = [
+    "MV-NULL-RELAXED",
+    "MV-CHECK-MISSING",
+    "MV-IDENTITY-LOST",
+    "MV-TYPE-TZ",
+    "MV-FK-RULE",
+    "MV-COL-EXTRA-NOTNULL",
+    "MV-DATA-ERROR",
+    "MV-COLLATION-CI",
+    "MV-TYPE-PRECISION / UNBOUNDED / RANGE / LOSSY on monetary columns",
+    "MV-CODE-MISSING for triggers",
+]
