@@ -5,12 +5,12 @@
 schema, type mappings, constraints, indexes, code objects and the data itself, and writes a report your DBA,
 your project manager and your CI pipeline can all read.
 
-[![CI](https://github.com/YOUR_GITHUB_USER/db-migration-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USER/db-migration-validator/actions/workflows/ci.yml)
-[![Integration](https://github.com/YOUR_GITHUB_USER/db-migration-validator/actions/workflows/integration.yml/badge.svg)](https://github.com/YOUR_GITHUB_USER/db-migration-validator/actions/workflows/integration.yml)
+[![CI](https://github.com/manoj652/db-migration-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/manoj652/db-migration-validator/actions/workflows/ci.yml)
+[![Integration](https://github.com/manoj652/db-migration-validator/actions/workflows/integration.yml/badge.svg)](https://github.com/manoj652/db-migration-validator/actions/workflows/integration.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**[Live demo reports →](https://YOUR_GITHUB_USER.github.io/db-migration-validator/)**
+**[Live demo reports →](https://manoj652.github.io/db-migration-validator/)**
 
 ![migval HTML report: verdict, readiness score, findings by category, code objects and table matrix](docs/images/report-overview.png)
 
@@ -63,7 +63,7 @@ migval compare                                                  # -> reports/rep
 Sample snapshots of two realistic migrations ship with the repo, each with typical defects planted:
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/db-migration-validator && cd db-migration-validator
+git clone https://github.com/manoj652/db-migration-validator && cd db-migration-validator
 pip install -e .
 migval diff examples/samples/sqlserver_salesdb.json examples/samples/aurora_postgres_salesdb.json \
        --snake-case --map dbo=public -o reports/demo
@@ -244,7 +244,6 @@ chunked bisection · DDL fix-script generation · HTML trend view across runs.
 Built by **Manoj** to show how I approach database migrations: plan the mapping, automate the evidence, sign off on facts.
 I work on SQL Server and Oracle migrations to AWS, Google Cloud and Azure: assessment, schema conversion,
 data movement, validation and cut-over.
-**Open to migration and data-platform roles and contracts:** [LinkedIn](https://www.linkedin.com/in/YOUR_LINKEDIN/) ·
-[GitHub](https://github.com/YOUR_GITHUB_USER)
+**Open to migration and data-platform roles and contracts:** [GitHub](https://github.com/manoj652)
 
 MIT licensed. See [LICENSE](LICENSE).
