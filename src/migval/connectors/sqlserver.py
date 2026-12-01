@@ -3,9 +3,23 @@ Azure SQL Database, Azure SQL Managed Instance and Azure Synapse dedicated SQL p
 
 from __future__ import annotations
 
+import struct
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .base import Connector, ConnectorError, Row, missing_driver
+
+SQL_SS_TIMESTAMPOFFSET = -155
+
+
+def decode_datetimeoffset(raw: bytes | None) -> datetime | None:
+    """SQL_SS_TIMESTAMPOFFSET_STRUCT: year, month, day, hour, minute, second (int16), fraction in ns (uint32),
+    tz hour, tz minute (int16)."""
+    if raw is None:
+        return None
+    y, mo, d, h, mi, s, ns, tzh, tzm = struct.unpack("<6hI2h", raw)
+    return datetime(y, mo, d, h, mi, s, ns // 1000, timezone(timedelta(hours=tzh, minutes=tzm)))
+
 
 _SIZED = "('char','varchar','nchar','nvarchar','binary','varbinary')"
 _TIMEY = "('time','datetime2','datetimeoffset')"
@@ -64,9 +78,12 @@ class SqlServerConnector(Connector):
         timeout = int(opts.pop("timeout", 30))
         parts += [f"{k}={v}" for k, v in opts.items()]
         try:
-            return pyodbc.connect(";".join(parts), timeout=timeout, autocommit=True)
+            db = pyodbc.connect(";".join(parts), timeout=timeout, autocommit=True)
         except pyodbc.Error as e:  # pragma: no cover - needs a server
             raise ConnectorError(f"SQL Server connection failed: {e}") from e
+        # pyodbc cannot decode datetimeoffset natively (ODBC type -155).
+        db.add_output_converter(SQL_SS_TIMESTAMPOFFSET, decode_datetimeoffset)
+        return db
 
     def placeholder(self, i: int) -> str:
         return "?"
