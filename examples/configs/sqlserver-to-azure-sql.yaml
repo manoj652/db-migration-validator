@@ -1,5 +1,6 @@
 # SQL Server -> Azure SQL Database (lift-and-shift), Microsoft Entra ID auth on the target.
-project: "CRM: SQL Server 2014 -> Azure SQL Database"
+project: "Payments hub: SQL Server 2014 -> Azure SQL Database"
+policy: banking
 
 source:
   engine: sqlserver
@@ -24,6 +25,9 @@ mapping:
 checks:
   column_profile: true
   sample_rows: 500
+
+residency:
+  allowed_regions: [centralindia, southindia]
 
 report:
   formats: [html, junit]

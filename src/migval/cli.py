@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import typer
@@ -59,6 +60,7 @@ def init(
     target: str = typer.Option("aws/aurora-postgresql", help="<platform>/<service>, see `migval services`"),
     path: Path = typer.Option(Path("migval.yaml"), "--out", "-o"),
     force: bool = typer.Option(False, help="Overwrite an existing file."),
+    policy: str = typer.Option("banking", help="banking | standard"),
 ) -> None:
     """Write a starter config for a source engine and a cloud target."""
     if path.exists() and not force:
@@ -68,21 +70,28 @@ def init(
     if platform not in SERVICES or service not in SERVICES[platform]:
         err.print(f"[red]Unknown target {target}[/]. Run [bold]migval services[/].")
         raise typer.Exit(2)
-    path.write_text(starter_config(source, platform, service), encoding="utf-8")
+    path.write_text(starter_config(source, platform, service, policy), encoding="utf-8")
     console.print(
         f"[green]Wrote {path}[/]. Put passwords in environment variables, then run "
         f"[bold]migval test-connection -c {path}[/]."
     )
 
 
-def starter_config(source: str, platform: str, service: str) -> str:
+REGION_EXAMPLES = {
+    "aws": "[ap-south-1, ap-south-2]          # e.g. India; EU banks: [eu-central-1, eu-west-1]",
+    "gcp": "[asia-south1, asia-south2]        # e.g. India; EU banks: [europe-west3, europe-west1]",
+    "azure": "[centralindia, southindia]        # e.g. India; EU banks: [germanywestcentral, westeurope]",
+}
+
+
+def starter_config(source: str, platform: str, service: str, policy: str = "banking") -> str:
     engine = SERVICES[platform][service]
     src = {
         "sqlserver": """  engine: sqlserver
   platform: on-prem
   host: sql01.corp.local
   port: 1433
-  database: SalesDB
+  database: CoreBanking
   username: migval_reader
   password: ${SRC_PASSWORD}
   options:
@@ -92,7 +101,7 @@ def starter_config(source: str, platform: str, service: str) -> str:
   platform: on-prem
   host: ora01.corp.local
   port: 1521
-  service_name: ORCLPDB1
+  service_name: COREPDB
   username: migval_reader
   password: ${SRC_PASSWORD}""",
     }[source]
@@ -107,24 +116,31 @@ def starter_config(source: str, platform: str, service: str) -> str:
         tgt = f"""  platform: {platform}
   service: {service}
   project: my-gcp-project
-  dataset: sales            # or leave out and map schemas -> datasets below
-  location: US"""
+  dataset: core             # or leave out and map schemas -> datasets below
+  location: asia-south1"""
     else:
         tgt = f"""  platform: {platform}
   service: {service}
   host: {hosts.get(engine, "target-host")}
-  database: salesdb
+  database: corebanking
   username: migval_reader
   password: ${{TGT_PASSWORD}}
+  # region: ap-south-1        # needed for residency checks when the host name does not reveal it
   # auth: aws_iam | gcp_adc | azure_ad   (password-less; see README)"""
     snake = "true" if source == "sqlserver" and engine in ("postgres", "redshift", "mysql") else "false"
-    src_schema = "dbo" if source == "sqlserver" else "SALES"
+    src_schema = "dbo" if source == "sqlserver" else "CORE"
     tgt_schema = (
-        "public" if engine in ("postgres", "redshift") else ("sales" if engine != "sqlserver" else "dbo")
+        "public" if engine in ("postgres", "redshift") else ("core" if engine != "sqlserver" else "dbo")
+    )
+    acc, cur, bal, txn, amt, typ = (
+        ("Accounts", "CurrencyCode", "Balance", "Transactions", "Amount", "TxnType")
+        if source == "sqlserver"
+        else ("ACCOUNTS", "CURRENCY_CODE", "BALANCE", "TRANSACTIONS", "AMOUNT", "TXN_TYPE")
     )
     return f"""# migval config: {source} -> {platform}/{service}
 # Secrets: use ${{ENV_VAR}} placeholders; never commit real passwords.
-project: "{source.title()} to {service} migration"
+project: "Core banking: {source} to {service}"
+policy: {policy}                   # banking = stricter severities + exact data checks
 
 source:
 {src}
@@ -149,11 +165,35 @@ checks:
   code_objects: true
   row_counts: true
   row_count_tolerance_pct: 0
-  column_profile: false            # null counts, min/max/sum per column (one scan per table)
-  sample_rows: 0                   # e.g. 500: compare N rows value by value, matched by primary key
+  column_profile: true             # null counts, min/max/sum per column (one scan per table)
+  sample_rows: 500                 # compare N rows value by value, matched by primary key
   parallelism: 4
   ignore_rules: []                 # e.g. ["MV-IDX-MISSING", "MV-DEFAULT-DIFF"]
   ignore_objects: []               # e.g. ["{src_schema}.audit_*"]
+
+# Control totals, computed inside each database and compared to the last decimal.
+reconciliation:
+  - name: Ledger balance by currency
+    table: {src_schema}.{acc}
+    group_by: [{cur}]
+    sum: [{bal}]
+  - name: Transaction volume by currency and type
+    table: {src_schema}.{txn}
+    group_by: [{cur}, {typ}]
+    sum: [{amt}]
+
+sensitive_data:
+  detect: true                     # card, account, national-id, personal data by column name
+  mask: sensitive                  # sensitive | all | none : what reports may show
+  columns: {{}}                    # "{src_schema}.Customers.TaxRef": national_id  (manual tags)
+
+residency:
+  allowed_regions: {REGION_EXAMPLES.get(platform, "[]")}
+
+evidence:
+  enabled: true                    # manifest.json with SHA-256 of every report and snapshot
+  signing_key_env: MIGVAL_SIGNING_KEY
+  approvers: [Migration lead, Database administrator, Application / business owner, Risk & compliance]
 
 report:
   formats: [html, json, md, junit]
@@ -259,7 +299,7 @@ def compare(
         result = validate(
             cfg, source_snapshot, target_snapshot, schema_only, out_dir, progress=lambda m: status.update(m)
         )
-    _finish(result, cfg.report.formats, out_dir, cfg.report.fail_on)
+    _finish(result, cfg, out_dir, cfg.report.fail_on)
 
 
 @app.command()
@@ -272,6 +312,11 @@ def diff(
     formats: str = typer.Option("html,json,md", "--format", "-f"),
     out: Path = typer.Option(Path("reports"), "--out", "-o"),
     fail_on: str = typer.Option("error"),
+    policy: str = typer.Option("standard", help="standard | banking"),
+    allowed_region: list[str] = typer.Option(
+        [], "--allowed-region", help="Approved target region (repeatable)."
+    ),
+    project: str | None = typer.Option(None, help="Project name shown in the report."),
 ) -> None:
     """Offline: compare two saved snapshots without any database connection."""
     from .runner import validate
@@ -283,7 +328,9 @@ def diff(
 
         s, t = Snapshot.load(source), Snapshot.load(target)
         cfg = Config(
-            project=f"{s.database} → {t.database}",
+            project=project or f"{s.database} → {t.database}",
+            policy=policy,
+            residency={"allowed_regions": allowed_region},
             source=Connection(
                 engine=s.engine,
                 platform=s.platform or "on-prem",
@@ -297,8 +344,8 @@ def diff(
             mapping=Mapping(schemas=dict(m.split("=", 1) for m in schema_map), snake_case=snake_case),
         )
     cfg.report.formats = Report(formats=formats).formats
-    result = validate(cfg, source, target, schema_only=True)
-    _finish(result, cfg.report.formats, out, fail_on)
+    result = validate(cfg, source, target, schema_only=True, out_dir=out)
+    _finish(result, cfg, out, fail_on)
 
 
 def _conn_from_snapshot(t) -> Connection:
@@ -313,13 +360,35 @@ def _conn_from_snapshot(t) -> Connection:
     )
 
 
-def _finish(result: Result, formats: list[str], out_dir: Path, fail_on: str) -> None:
-    paths = write_reports(result, formats, out_dir, fail_on)
+def _finish(result: Result, cfg: Config, out_dir: Path, fail_on: str) -> None:
+    paths = write_reports(result, cfg.report.formats, out_dir, fail_on)
     _summary(result)
     for p in paths:
         console.print(f"  [dim]report:[/] {p}")
+    if cfg.evidence.enabled:
+        from .evidence import write_manifest
+
+        m = write_manifest(result, cfg, out_dir, list(paths))
+        signed = "signed" if os.environ.get(cfg.evidence.signing_key_env or "") else "unsigned"
+        console.print(f"  [dim]evidence:[/] {m} ({signed})")
     if fail_on != "never" and not result.passed(Severity(fail_on)):
         raise typer.Exit(1)
+
+
+@app.command("verify-evidence")
+def verify_evidence(
+    folder: Path = typer.Argument(Path("reports"), help="Report folder containing manifest.json"),
+    key_env: str = typer.Option("MIGVAL_SIGNING_KEY", help="Env var holding the HMAC key"),
+) -> None:
+    """Check that reports and snapshots match the evidence manifest (and its signature)."""
+    from .evidence import verify
+
+    problems = verify(folder, os.environ.get(key_env))
+    if problems:
+        for p in problems:
+            console.print(f"[red]✘[/] {p}")
+        raise typer.Exit(1)
+    console.print(f"[green]✔ evidence intact[/] {folder / 'manifest.json'}")
 
 
 def _summary(result: Result) -> None:

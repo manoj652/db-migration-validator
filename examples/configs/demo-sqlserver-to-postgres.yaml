@@ -1,12 +1,13 @@
-# Local lab: SQL Server SalesDB -> PostgreSQL salesdb (docker compose up -d; python scripts/seed_demo.py)
-project: "SalesDB: SQL Server 2022 -> PostgreSQL 16 (demo)"
+# Local lab: SQL Server CoreBanking -> PostgreSQL "core" (docker compose up -d; python scripts/seed_demo.py)
+project: "CoreBanking: SQL Server 2022 -> PostgreSQL 16 (demo)"
+policy: banking
 
 source:
   engine: sqlserver
   platform: on-prem
   host: ${MSSQL_HOST:-localhost}
   port: ${MSSQL_PORT:-1433}
-  database: SalesDB
+  database: CoreBanking
   username: sa
   password: ${MSSQL_SA_PASSWORD:-REMOVED}
   options:
@@ -16,9 +17,10 @@ source:
 target:
   platform: aws
   service: aurora-postgresql      # a local postgres:16 stands in for Aurora
+  region: ap-south-1              # what the real cluster would run in
   host: ${PG_HOST:-localhost}
   port: ${PG_PORT:-5432}
-  database: salesdb
+  database: corebanking
   username: postgres
   password: ${PG_PASSWORD:-}
   options: {sslmode: disable}
@@ -28,15 +30,29 @@ scope:
   schemas: [dbo]
 
 mapping:
-  schemas: {dbo: sales}
+  schemas: {dbo: core}
   snake_case: true
 
 checks:
-  row_counts: true
-  column_profile: true
   sample_rows: 200
+
+reconciliation:
+  - name: Ledger balance by currency
+    table: dbo.Accounts
+    group_by: [CurrencyCode]
+    sum: [Balance, AvailableBalance]
+  - name: Transaction volume by currency and type
+    table: dbo.Transactions
+    group_by: [CurrencyCode, TxnType]
+    sum: [Amount]
+  - name: Cards by status
+    table: dbo.Cards
+    group_by: [CardStatus]
+
+residency:
+  allowed_regions: [ap-south-1, ap-south-2]
 
 report:
   formats: [html, json, md, junit]
-  output_dir: reports/demo-live-sqlserver
+  output_dir: reports/demo-live-corebanking
   fail_on: error

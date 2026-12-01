@@ -23,6 +23,12 @@ The refined requirement this project was built from.
 > JSON for automation, Markdown for PRs, JUnit XML and exit codes for CI gates; saved schema snapshots for audit and
 > offline comparison.
 >
+> **Built for banks (v0.2):** the primary users are banks and the consultancies that migrate them. Add a
+> `banking` policy (money, integrity and audit rules become blockers), control-total reconciliation per
+> currency / branch / GL code, sensitive-data controls (CVV/PIN detection, Always Encrypted / TDE encryption-loss
+> detection, masked report values), data-residency checks against approved regions, and a signed, verifiable
+> evidence pack with a sign-off table for the change advisory board.
+>
 > **Engineering bar:** typed Python 3.10+, pluggable connectors, unit tests that need no database, integration tests
 > against real SQL Server / Oracle / PostgreSQL containers in GitHub Actions, a Docker lab with seeded demo data
 > and planted defects, least-privilege docs, and a README that a hiring manager can evaluate in two minutes.

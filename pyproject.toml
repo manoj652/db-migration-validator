@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "db-migration-validator"
-version = "0.1.0"
-description = "Validate SQL Server / Oracle to AWS, GCP and Azure database migrations: schema drift, type mapping, constraints, code objects, row counts and data checksums."
+version = "0.2.0"
+description = "Migration validation for banks moving SQL Server / Oracle to AWS, GCP and Azure: schema, control-total reconciliation, PCI/PII checks, data residency and signed audit evidence."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
@@ -13,7 +13,8 @@ authors = [{ name = "Manoj" }]
 keywords = [
   "database-migration", "schema-compare", "data-validation", "sql-server", "oracle",
   "aws-dms", "aurora", "redshift", "cloud-sql", "alloydb", "bigquery", "azure-sql",
-  "synapse", "postgresql", "mysql", "etl-testing",
+  "synapse", "postgresql", "mysql", "etl-testing", "banking", "reconciliation", "pci-dss", "bcbs-239",
+  "data-residency", "audit", "core-banking",
 ]
 classifiers = [
   "Development Status :: 4 - Beta",

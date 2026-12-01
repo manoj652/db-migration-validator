@@ -1,5 +1,6 @@
-# Local lab: Oracle 23ai Free HR -> PostgreSQL hr schema
-project: "HR: Oracle -> PostgreSQL (demo)"
+# Local lab: Oracle 23ai Free loan book -> PostgreSQL "loans"
+project: "Loans: Oracle -> PostgreSQL (demo)"
+policy: banking
 
 source:
   engine: oracle
@@ -12,24 +13,36 @@ source:
 target:
   platform: gcp
   service: alloydb                 # a local postgres:16 stands in for AlloyDB
+  region: asia-south1
   host: ${PG_HOST:-localhost}
   port: ${PG_PORT:-5432}
-  database: salesdb
+  database: corebanking
   username: postgres
   password: ${PG_PASSWORD:-}
   options: {sslmode: disable}
   label: "AlloyDB (local stand-in)"
 
 scope:
-  schemas: [HR]
+  schemas: [LOANS]
 
 mapping:
-  schemas: {HR: hr}
+  schemas: {LOANS: loans}
 
 checks:
-  column_profile: true
   sample_rows: 50
+
+reconciliation:
+  - name: Loan book by product
+    table: LOANS.LOAN_ACCOUNTS
+    group_by: [PRODUCT_CODE]
+    sum: [PRINCIPAL_AMT]
+  - name: Repayment schedule total
+    table: LOANS.REPAYMENT_SCHEDULE
+    sum: [EMI_AMT]
+
+residency:
+  allowed_regions: [asia-south1, asia-south2]
 
 report:
   formats: [html, json, md]
-  output_dir: reports/demo-live-oracle
+  output_dir: reports/demo-live-loans

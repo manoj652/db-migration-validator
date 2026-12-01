@@ -87,10 +87,15 @@
       <div class="brand">migval · migration validation report</div>
       <h1>{{ meta.project }}</h1>
       <div class="muted">Generated {{ generated }} · run took {{ meta.duration_s }} s ·
-        {% if meta.data_checks %}schema + data checks{% else %}schema checks only{% endif %}</div>
+        {% if meta.data_checks %}schema + data checks{% else %}schema checks only{% endif %}
+        {% if meta.reconciliation %} · {{ meta.reconciliation|length }} control total(s){% endif %}</div>
+      {% if meta.run_id %}<div class="muted mono" style="font-size:11px;margin-top:2px">run {{ meta.run_id }}</div>{% endif %}
     </div>
     {% set cls = 'bad' if verdict == 'NOT READY' else ('warn' if 'WARN' in verdict else 'good') %}
-    <span class="pill {{ cls }}">{{ verdict }}</span>
+    <div style="text-align:right">
+      <span class="pill {{ cls }}">{{ verdict }}</span>
+      {% if meta.policy == 'banking' %}<div style="margin-top:8px"><span class="pill" style="background:var(--info-bg);color:var(--info);font-size:11px;padding:4px 10px">BANKING POLICY</span></div>{% endif %}
+    </div>
   </header>
 
   <section class="ends">
@@ -106,6 +111,13 @@
         <dt>Tables</dt><dd>{{ m.tables }}</dd>
         <dt>Code objects</dt><dd>{{ m.objects }}</dd>
         <dt>Captured</dt><dd>{{ m.captured_at or '—' }}</dd>
+        {% if side == 'target' and (m.region or meta.residency) %}
+        {% set res = meta.residency or {} %}
+        <dt>Region</dt><dd>{{ m.region or 'unknown' }}
+          {% if res.ok == true %}<span class="st matched">· approved</span>
+          {% elif res.ok == false %}<span class="st missing_in_target">· not approved</span>
+          {% elif res.allowed %}<span class="st" style="color:var(--warn)">· unverified</span>{% endif %}</dd>
+        {% endif %}
       </dl>
     </div>
     {% if loop.first %}<div class="arrow">→</div>{% endif %}
@@ -158,6 +170,54 @@
       {% else %}<div class="muted">No views, routines, triggers or sequences in scope.</div>{% endif %}
     </section>
   </div>
+
+  {% if meta.reconciliation %}
+  <section class="panel">
+    <h2>Control totals <span class="muted" style="font-weight:400">(reconciled inside each database, exact to the last decimal)</span></h2>
+    <table>
+      <thead><tr><th>Control</th><th>Source → target</th><th>Grouped by</th><th class="num">Groups</th>
+        <th class="num">Rows src / tgt</th><th>Totals (source → target, difference)</th><th>Result</th></tr></thead>
+      <tbody>
+      {% for c in meta.reconciliation %}
+      <tr>
+        <td>{{ c.name }}</td>
+        <td class="mono">{{ c.source }} → {{ c.target }}</td>
+        <td class="mono">{{ c.group_by|join(', ') or '—' }}</td>
+        <td class="num">{{ c.groups_matched }} / {{ [c.groups_source, c.groups_target]|max }}</td>
+        <td class="num">{{ '{:,}'.format(c.count_source) }} / {{ '{:,}'.format(c.count_target) }}</td>
+        <td class="mono" style="font-size:12px">{% for t in c.totals %}{{ t.measure }}: {{ t.source }} → {{ t.target }}
+          {% if not t.equal %}<b style="color:var(--err)">({{ t.difference }})</b>{% endif %}<br>{% endfor %}</td>
+        <td>{% if c.passed %}<span class="sev info" style="background:var(--ok-bg);color:var(--ok)">reconciled</span>{% else %}<span class="sev error">{{ c.groups_failed }} break(s)</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if meta.sensitive %}
+  <section class="panel">
+    <h2>Sensitive data <span class="muted" style="font-weight:400">({{ meta.sensitive|length }} column(s); sampled values are masked in this report)</span></h2>
+    <div class="scroll" style="max-height:360px">
+    <table>
+      <thead><tr><th>Category</th><th>Column</th><th>Class</th><th>Source type</th><th>Target</th><th>Encryption src → tgt</th></tr></thead>
+      <tbody>
+      {% for s in meta.sensitive %}
+      {% set lost = s.source_encrypted and not s.target_encrypted and s.target %}
+      <tr>
+        <td><span class="sev {{ 'error' if s.category in ('PCI-SAD',) else ('warning' if s.category in ('PCI', 'SECRET') else 'info') }}">{{ s.category }}</span></td>
+        <td class="mono">{{ s.object }}</td>
+        <td title="{{ s.note }}">{{ s.class.replace('_', ' ') }}</td>
+        <td class="mono">{{ s.source_type }}</td>
+        <td class="mono">{{ s.target_type or 'not migrated' }}</td>
+        <td style="{{ 'color:var(--err);font-weight:700' if lost else '' }}">{{ 'yes' if s.source_encrypted else 'no' }} → {{ ('yes' if s.target_encrypted else 'no') if s.target else '—' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endif %}
 
   <section class="panel">
     <h2>Tables <span class="muted" style="font-weight:400">({{ r.tables|length }})</span></h2>
@@ -215,6 +275,20 @@
       </table>
     </div>
   </section>
+
+  {% if meta.approvers %}
+  <section class="panel signoff">
+    <h2>Sign-off</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">Run {{ meta.run_id }} · verify the files against
+      <span class="mono">manifest.json</span> with <span class="mono">migval verify-evidence</span> before signing.</div>
+    <table>
+      <thead><tr><th style="width:26%">Role</th><th>Name</th><th style="width:18%">Decision</th><th style="width:14%">Date</th><th style="width:18%">Signature</th></tr></thead>
+      <tbody>
+      {% for a in meta.approvers %}<tr><td>{{ a }}</td><td>&nbsp;</td><td class="muted">approve / reject</td><td>&nbsp;</td><td>&nbsp;</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
 
   <footer>
     migval {{ meta.tool_version }} · fail-on: {{ meta.fail_on }}{% if meta.ignored %} · {{ meta.ignored }} finding(s) suppressed by ignore rules{% endif %}

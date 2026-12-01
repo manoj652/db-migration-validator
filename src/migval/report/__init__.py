@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
-from jinja2 import Environment, PackageLoader, select_autoescape
+from jinja2 import Environment, PackageLoader
 
 from ..findings import Result, Severity
 from ..rules import RULES
@@ -51,7 +51,8 @@ def verdict(result: Result) -> str:
 # ---------------------------------------------------------------------- HTML
 def render_html(result: Result) -> str:
     env = Environment(
-        loader=PackageLoader("migval", "report/templates"), autoescape=select_autoescape(["html"])
+        loader=PackageLoader("migval", "report/templates"),
+        autoescape=True,  # object names and values come from databases
     )
     env.filters["show"] = _show
     d = result.to_dict()
@@ -105,6 +106,45 @@ def render_markdown(result: Result, limit: int = 200) -> str:
     ]
     for cat, v in result.by_category().items():
         lines.append(f"| {cat} | {v['error']} | {v['warning']} | {v['info']} |")
+    if m.get("reconciliation"):
+        lines += [
+            "",
+            "## Control totals",
+            "",
+            "| Control | Table | Groups ok | Totals (source → target) | Result |",
+            "|---|---|---:|---|---|",
+        ]
+        for c in m["reconciliation"]:
+            tot = (
+                "; ".join(f"{t['measure']} {t['source']} → {t['target']}" for t in c["totals"])
+                or "count only"
+            )
+            res = "reconciled" if c["passed"] else f"**{c['groups_failed']} break(s)**"
+            lines.append(
+                f"| {c['name']} | `{c['source']}` | {c['groups_matched']}/{max(c['groups_source'], c['groups_target'])}"
+                f" | {tot} | {res} |"
+            )
+    if m.get("sensitive"):
+        lines += [
+            "",
+            f"## Sensitive data ({len(m['sensitive'])} columns)",
+            "",
+            "| Category | Column | Class | Target | Encrypted src → tgt |",
+            "|---|---|---|---|---|",
+        ]
+        for s in m["sensitive"][:50]:
+            enc = f"{'yes' if s['source_encrypted'] else 'no'} → {'yes' if s['target_encrypted'] else 'no'}"
+            lines.append(
+                f"| {s['category']} | `{s['object']}` | {s['class']} | {s['target_type'] or 'not migrated'} | {enc} |"
+            )
+    if m.get("residency"):
+        r = m["residency"]
+        state = {True: "approved", False: "**NOT approved**", None: "unverified"}[r.get("ok")]
+        lines += [
+            "",
+            f"**Data residency:** target region `{r.get('region') or 'unknown'}`: {state} "
+            f"(allowed: {', '.join(r.get('allowed', []))})",
+        ]
     lines += [
         "",
         "## Tables",

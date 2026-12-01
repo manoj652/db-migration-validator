@@ -1,0 +1,1014 @@
+{
+  "engine": "postgres",
+  "database": "corebanking",
+  "server_version": "PostgreSQL 16.4 on aarch64-unknown-linux-gnu",
+  "platform": "aws",
+  "service": "aurora-postgresql",
+  "captured_at": "2026-11-30T09:13:02+00:00",
+  "region": "us-east-1",
+  "tables": [
+    {
+      "schema": "core",
+      "name": "accounts",
+      "columns": [
+        {
+          "name": "account_id",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "account_number",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "customer_id",
+          "data_type": "bigint",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "branch_code",
+          "data_type": "character",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "product_code",
+          "data_type": "character varying",
+          "ordinal": 5,
+          "nullable": false,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "currency_code",
+          "data_type": "character",
+          "ordinal": 6,
+          "nullable": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "balance",
+          "data_type": "numeric",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": 18,
+          "scale": 2,
+          "default": "0",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "available_balance",
+          "data_type": "numeric",
+          "ordinal": 8,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": "0",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "overdraft_limit",
+          "data_type": "numeric",
+          "ordinal": 9,
+          "nullable": true,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "status",
+          "data_type": "character",
+          "ordinal": 10,
+          "nullable": true,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "opened_on",
+          "data_type": "date",
+          "ordinal": 11,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "account_id"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "accounts_pkey",
+          "columns": [
+            "account_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "ux_accounts_number",
+          "columns": [
+            "account_number"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        },
+        {
+          "name": "ix_accounts_customer",
+          "columns": [
+            "customer_id"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fk_accounts_customers",
+          "columns": [
+            "customer_id"
+          ],
+          "ref_schema": "core",
+          "ref_table": "customers",
+          "ref_columns": [
+            "customer_id"
+          ],
+          "on_delete": null,
+          "on_update": null
+        },
+        {
+          "name": "fk_accounts_branches",
+          "columns": [
+            "branch_code"
+          ],
+          "ref_schema": "core",
+          "ref_table": "branches",
+          "ref_columns": [
+            "branch_code"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [
+        {
+          "name": "ck_accounts_overdraft",
+          "expression": "CHECK ((overdraft_limit >= (0)::numeric))"
+        }
+      ],
+      "row_count_estimate": 2906114,
+      "partitioned": false
+    },
+    {
+      "schema": "core",
+      "name": "branches",
+      "columns": [
+        {
+          "name": "branch_code",
+          "data_type": "character",
+          "ordinal": 1,
+          "nullable": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "branch_name",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 100,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "ifsc",
+          "data_type": "character",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 11,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "city",
+          "data_type": "character varying",
+          "ordinal": 4,
+          "nullable": true,
+          "length": 60,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "branch_code"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "branches_pkey",
+          "columns": [
+            "branch_code"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 412,
+      "partitioned": false
+    },
+    {
+      "schema": "core",
+      "name": "cards",
+      "columns": [
+        {
+          "name": "card_id",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "account_id",
+          "data_type": "bigint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "card_number",
+          "data_type": "character varying",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 19,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "expiry_month",
+          "data_type": "smallint",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "expiry_year",
+          "data_type": "smallint",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "cvv2",
+          "data_type": "character",
+          "ordinal": 6,
+          "nullable": true,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "card_status",
+          "data_type": "character",
+          "ordinal": 7,
+          "nullable": false,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "card_id"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "cards_pkey",
+          "columns": [
+            "card_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "fk_cards_accounts",
+          "columns": [
+            "account_id"
+          ],
+          "ref_schema": "core",
+          "ref_table": "accounts",
+          "ref_columns": [
+            "account_id"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [],
+      "row_count_estimate": 1902455,
+      "partitioned": false
+    },
+    {
+      "schema": "core",
+      "name": "customers",
+      "columns": [
+        {
+          "name": "customer_id",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "cif",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": false,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "full_name",
+          "data_type": "character varying",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 200,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "date_of_birth",
+          "data_type": "date",
+          "ordinal": 4,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "national_id",
+          "data_type": "character varying",
+          "ordinal": 5,
+          "nullable": true,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "email",
+          "data_type": "character varying",
+          "ordinal": 6,
+          "nullable": true,
+          "length": 320,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "mobile_number",
+          "data_type": "character varying",
+          "ordinal": 7,
+          "nullable": true,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "kyc_status",
+          "data_type": "character",
+          "ordinal": 8,
+          "nullable": false,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": "'P'::bpchar",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "created_at",
+          "data_type": "timestamp without time zone",
+          "ordinal": 9,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 6,
+          "default": "(now() AT TIME ZONE 'utc')",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "customer_id"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "customers_pkey",
+          "columns": [
+            "customer_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "ux_customers_cif",
+          "columns": [
+            "cif"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 1284330,
+      "partitioned": false
+    },
+    {
+      "schema": "core",
+      "name": "flyway_schema_history",
+      "columns": [
+        {
+          "name": "installed_rank",
+          "data_type": "integer",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "version",
+          "data_type": "character varying",
+          "ordinal": 2,
+          "nullable": true,
+          "length": 50,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "installed_rank"
+      ],
+      "primary_key_name": null,
+      "indexes": [],
+      "foreign_keys": [],
+      "checks": [],
+      "row_count_estimate": 57,
+      "partitioned": false
+    },
+    {
+      "schema": "core",
+      "name": "gl_entries",
+      "columns": [
+        {
+          "name": "entry_id",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": true,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "journal_id",
+          "data_type": "bigint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "gl_code",
+          "data_type": "character varying",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 12,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "debit_amount",
+          "data_type": "numeric",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": "0",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "credit_amount",
+          "data_type": "numeric",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 19,
+          "scale": 4,
+          "default": "0",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "currency_code",
+          "data_type": "character",
+          "ordinal": 6,
+          "nullable": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "posting_date",
+          "data_type": "date",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "entry_id"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "gl_entries_pkey",
+          "columns": [
+            "entry_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "ix_gl_journal",
+          "columns": [
+            "journal_id"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [
+        {
+          "name": "ck_gl_one_sided",
+          "expression": "CHECK (((debit_amount = 0) OR (credit_amount = 0)))"
+        }
+      ],
+      "row_count_estimate": 96400220,
+      "partitioned": false
+    },
+    {
+      "schema": "core",
+      "name": "transactions",
+      "columns": [
+        {
+          "name": "txn_id",
+          "data_type": "bigint",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "account_id",
+          "data_type": "bigint",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "txn_ref",
+          "data_type": "uuid",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "txn_type",
+          "data_type": "character",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 2,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "amount",
+          "data_type": "double precision",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "currency_code",
+          "data_type": "character",
+          "ordinal": 6,
+          "nullable": false,
+          "length": 3,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "booking_ts",
+          "data_type": "timestamp without time zone",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": 6,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "value_date",
+          "data_type": "date",
+          "ordinal": 8,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "narrative",
+          "data_type": "character varying",
+          "ordinal": 9,
+          "nullable": true,
+          "length": 140,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "channel_code",
+          "data_type": "character varying",
+          "ordinal": 10,
+          "nullable": false,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "txn_id"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "transactions_pkey",
+          "columns": [
+            "txn_id"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "ux_transactions_ref",
+          "columns": [
+            "txn_ref"
+          ],
+          "unique": true,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [
+        {
+          "name": "ck_transactions_amount",
+          "expression": "CHECK ((amount <> (0)::double precision))"
+        }
+      ],
+      "row_count_estimate": 412876990,
+      "partitioned": false
+    }
+  ],
+  "code_objects": [
+    {
+      "schema": "core",
+      "name": "vw_account_balances",
+      "kind": "view",
+      "definition_hash": "x1",
+      "parent": null
+    },
+    {
+      "schema": "core",
+      "name": "usp_post_transaction",
+      "kind": "procedure",
+      "definition_hash": "x2",
+      "parent": null
+    },
+    {
+      "schema": "core",
+      "name": "fn_available_balance",
+      "kind": "function",
+      "definition_hash": "x3",
+      "parent": null
+    },
+    {
+      "schema": "core",
+      "name": "trg_accounts_audit",
+      "kind": "trigger",
+      "definition_hash": "x4",
+      "parent": "accounts"
+    },
+    {
+      "schema": "core",
+      "name": "seq_journal_id",
+      "kind": "sequence",
+      "definition_hash": null,
+      "parent": null
+    }
+  ]
+}

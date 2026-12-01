@@ -12,6 +12,7 @@ from ..config import Checks
 from ..connectors.base import Connector
 from ..findings import Category, Finding, Result, Severity, TableStat
 from ..models import Snapshot, Table
+from ..sensitive import mask
 from ..types import normalize
 from .naming import NameMatcher
 from .values import equal, norm_key, show
@@ -38,14 +39,25 @@ class DataComparator:
         src_factory: Callable[[], Connector],
         tgt_factory: Callable[[], Connector],
         progress: Callable[[str], None] | None = None,
+        sensitive: set[str] | None = None,
+        mask_mode: str = "sensitive",
     ):
         self.src, self.tgt, self.names, self.checks = src, tgt, names, checks
+        self.sensitive = {s.lower() for s in (sensitive or set())}  # source schema.table.column
+        self.mask_mode = mask_mode
         self.src_factory, self.tgt_factory = src_factory, tgt_factory
         self.progress = progress or (lambda _msg: None)
         self._local = threading.local()
         self._opened: list[Connector] = []
         self._lock = threading.Lock()
         self.empty_is_null = src.engine == "oracle" or tgt.engine == "oracle"
+
+    def _show(self, table: Table, column: str, value: Any) -> str:
+        """Render a value for a report, masking customer data so reports can be shared."""
+        hidden = self.mask_mode == "all" or (
+            self.mask_mode == "sensitive" and f"{table.fqn}.{column}".lower() in self.sensitive
+        )
+        return mask(value) if hidden else show(value)
 
     def _conns(self) -> tuple[Connector, Connector]:
         if not hasattr(self._local, "pair"):
@@ -147,8 +159,8 @@ class DataComparator:
                             Category.COLUMN_PROFILE,
                             f"{s.fqn}.{an}",
                             f"Column {metric} differs",
-                            show(va),
-                            show(vb),
+                            self._show(s, an, va) if metric in ("min", "max") else show(va),
+                            self._show(s, an, vb) if metric in ("min", "max") else show(vb),
                             "Inspect conversion of this column (rounding, truncation, time zone).",
                             f"MV-PROFILE-{metric.upper()}",
                         )
@@ -199,7 +211,7 @@ class DataComparator:
                     Category.ROW_SAMPLE,
                     s.fqn,
                     f"{len(missing)} of {len(src_rows)} sampled rows not found in target by primary key",
-                    [list(map(str, k)) for k in missing[:5]],
+                    [[self._show(s, kc, x) for kc, x in zip(src_key, k, strict=False)] for k in missing[:5]],
                     None,
                     "Check the load filter / CDC position for these keys.",
                     "MV-SAMPLE-MISSING",
@@ -214,9 +226,9 @@ class DataComparator:
                 if not equal(row[a.name], trow[b.name], self.checks.float_tolerance, self.empty_is_null):
                     diffs.setdefault(a.name, []).append(
                         {
-                            "key": [str(x) for x in k],
-                            "source": show(row[a.name]),
-                            "target": show(trow[b.name]),
+                            "key": [self._show(s, kc, x) for kc, x in zip(src_key, k, strict=False)],
+                            "source": self._show(s, a.name, row[a.name]),
+                            "target": self._show(s, a.name, trow[b.name]),
                         }
                     )
         for col, examples in sorted(diffs.items()):

@@ -1,7 +1,8 @@
 # SQL Server (on-prem) -> Amazon Aurora PostgreSQL, IAM database authentication on the target.
 # Prereqs: pip install "db-migration-validator[sqlserver,postgres,aws]"; AWS credentials in the environment;
 # the target user has rds_iam granted.
-project: "ERP: SQL Server 2016 -> Aurora PostgreSQL 16"
+project: "Core banking (EU): SQL Server 2016 -> Aurora PostgreSQL 16"
+policy: banking
 
 source:
   engine: sqlserver
@@ -37,6 +38,9 @@ checks:
   sample_rows: 1000
   parallelism: 8
   ignore_rules: [MV-DEFAULT-DIFF]
+
+residency:
+  allowed_regions: [eu-west-1, eu-central-1]
 
 report:
   formats: [html, json, junit]

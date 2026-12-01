@@ -1,0 +1,615 @@
+{
+  "engine": "oracle",
+  "database": "LOANPDB",
+  "server_version": "Oracle 19.21.0.0.0",
+  "platform": "on-prem",
+  "service": "oracle",
+  "captured_at": "2026-11-30T10:02:10+00:00",
+  "region": null,
+  "tables": [
+    {
+      "schema": "LOANS",
+      "name": "COLLATERAL",
+      "columns": [
+        {
+          "name": "COLLATERAL_ID",
+          "data_type": "NUMBER",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "LOAN_ID",
+          "data_type": "NUMBER",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "COLLATERAL_TYPE",
+          "data_type": "VARCHAR2",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 20,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "VALUATION_AMT",
+          "data_type": "NUMBER",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": 18,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "VALUED_ON",
+          "data_type": "DATE",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "COLLATERAL_ID"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "COLLATERAL_PK",
+          "columns": [
+            "COLLATERAL_ID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "COLL_LOAN_FK",
+          "columns": [
+            "LOAN_ID"
+          ],
+          "ref_schema": "LOANS",
+          "ref_table": "LOAN_ACCOUNTS",
+          "ref_columns": [
+            "LOAN_ID"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [],
+      "row_count_estimate": 1090004,
+      "partitioned": false
+    },
+    {
+      "schema": "LOANS",
+      "name": "INTEREST_ACCRUALS",
+      "columns": [
+        {
+          "name": "ACCRUAL_ID",
+          "data_type": "NUMBER",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": 15,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "LOAN_ID",
+          "data_type": "NUMBER",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "ACCRUAL_DATE",
+          "data_type": "DATE",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "ACCRUED_AMT",
+          "data_type": "NUMBER",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "DAY_COUNT_BASIS",
+          "data_type": "VARCHAR2",
+          "ordinal": 5,
+          "nullable": false,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "ACCRUAL_ID"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "ACCRUALS_PK",
+          "columns": [
+            "ACCRUAL_ID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "ACCR_LOAN_FK",
+          "columns": [
+            "LOAN_ID"
+          ],
+          "ref_schema": "LOANS",
+          "ref_table": "LOAN_ACCOUNTS",
+          "ref_columns": [
+            "LOAN_ID"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [],
+      "row_count_estimate": 902557310,
+      "partitioned": true
+    },
+    {
+      "schema": "LOANS",
+      "name": "LOAN_ACCOUNTS",
+      "columns": [
+        {
+          "name": "LOAN_ID",
+          "data_type": "NUMBER",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "CUSTOMER_ID",
+          "data_type": "NUMBER",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "PRODUCT_CODE",
+          "data_type": "VARCHAR2",
+          "ordinal": 3,
+          "nullable": false,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "BRANCH_CODE",
+          "data_type": "VARCHAR2",
+          "ordinal": 4,
+          "nullable": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "PRINCIPAL_AMT",
+          "data_type": "NUMBER",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 18,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "INTEREST_RATE",
+          "data_type": "NUMBER",
+          "ordinal": 6,
+          "nullable": false,
+          "length": null,
+          "precision": 7,
+          "scale": 4,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "DISBURSED_ON",
+          "data_type": "DATE",
+          "ordinal": 7,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "MATURITY_DATE",
+          "data_type": "DATE",
+          "ordinal": 8,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "STATUS",
+          "data_type": "VARCHAR2",
+          "ordinal": 9,
+          "nullable": false,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": "'ACTIVE'",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "PAN_NUMBER",
+          "data_type": "VARCHAR2",
+          "ordinal": 10,
+          "nullable": true,
+          "length": 10,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "REVIEW_SEQ",
+          "data_type": "NUMBER",
+          "ordinal": 11,
+          "nullable": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "LOAN_ID"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "LOAN_ACCOUNTS_PK",
+          "columns": [
+            "LOAN_ID"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        },
+        {
+          "name": "LOAN_CUST_IX",
+          "columns": [
+            "CUSTOMER_ID"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        },
+        {
+          "name": "LOAN_PRODUCT_IX",
+          "columns": [
+            "PRODUCT_CODE",
+            "STATUS"
+          ],
+          "unique": false,
+          "primary": false,
+          "clustered": false
+        }
+      ],
+      "foreign_keys": [],
+      "checks": [
+        {
+          "name": "LOAN_RATE_CK",
+          "expression": "interest_rate between 0 and 100"
+        }
+      ],
+      "row_count_estimate": 3402118,
+      "partitioned": false
+    },
+    {
+      "schema": "LOANS",
+      "name": "REPAYMENT_SCHEDULE",
+      "columns": [
+        {
+          "name": "LOAN_ID",
+          "data_type": "NUMBER",
+          "ordinal": 1,
+          "nullable": false,
+          "length": null,
+          "precision": 12,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "INSTALLMENT_NO",
+          "data_type": "NUMBER",
+          "ordinal": 2,
+          "nullable": false,
+          "length": null,
+          "precision": 4,
+          "scale": 0,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "DUE_DATE",
+          "data_type": "DATE",
+          "ordinal": 3,
+          "nullable": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "EMI_AMT",
+          "data_type": "NUMBER",
+          "ordinal": 4,
+          "nullable": false,
+          "length": null,
+          "precision": 18,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "PRINCIPAL_COMPONENT",
+          "data_type": "NUMBER",
+          "ordinal": 5,
+          "nullable": false,
+          "length": null,
+          "precision": 18,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "INTEREST_COMPONENT",
+          "data_type": "NUMBER",
+          "ordinal": 6,
+          "nullable": false,
+          "length": null,
+          "precision": 18,
+          "scale": 2,
+          "default": null,
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        },
+        {
+          "name": "PAID_FLAG",
+          "data_type": "CHAR",
+          "ordinal": 7,
+          "nullable": false,
+          "length": 1,
+          "precision": null,
+          "scale": null,
+          "default": "'N'",
+          "is_identity": false,
+          "is_computed": false,
+          "collation": null,
+          "encrypted": false
+        }
+      ],
+      "primary_key": [
+        "LOAN_ID",
+        "INSTALLMENT_NO"
+      ],
+      "primary_key_name": null,
+      "indexes": [
+        {
+          "name": "REPAY_SCHED_PK",
+          "columns": [
+            "LOAN_ID",
+            "INSTALLMENT_NO"
+          ],
+          "unique": true,
+          "primary": true,
+          "clustered": true
+        }
+      ],
+      "foreign_keys": [
+        {
+          "name": "REPAY_LOAN_FK",
+          "columns": [
+            "LOAN_ID"
+          ],
+          "ref_schema": "LOANS",
+          "ref_table": "LOAN_ACCOUNTS",
+          "ref_columns": [
+            "LOAN_ID"
+          ],
+          "on_delete": null,
+          "on_update": null
+        }
+      ],
+      "checks": [],
+      "row_count_estimate": 118200441,
+      "partitioned": false
+    }
+  ],
+  "code_objects": [
+    {
+      "schema": "LOANS",
+      "name": "V_LOAN_BOOK",
+      "kind": "view",
+      "definition_hash": null,
+      "parent": null
+    },
+    {
+      "schema": "LOANS",
+      "name": "LOAN_PKG",
+      "kind": "package",
+      "definition_hash": null,
+      "parent": null
+    },
+    {
+      "schema": "LOANS",
+      "name": "PROC_ACCRUE_INTEREST",
+      "kind": "procedure",
+      "definition_hash": null,
+      "parent": null
+    },
+    {
+      "schema": "LOANS",
+      "name": "PROC_RECALC_SCHEDULE",
+      "kind": "procedure",
+      "definition_hash": null,
+      "parent": null
+    },
+    {
+      "schema": "LOANS",
+      "name": "TRG_LOAN_STATUS_HIST",
+      "kind": "trigger",
+      "definition_hash": null,
+      "parent": "LOAN_ACCOUNTS"
+    },
+    {
+      "schema": "LOANS",
+      "name": "LOAN_ID_SEQ",
+      "kind": "sequence",
+      "definition_hash": null,
+      "parent": null
+    }
+  ]
+}

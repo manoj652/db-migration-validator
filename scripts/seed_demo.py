@@ -39,14 +39,14 @@ def sqlserver() -> None:
         f"UID=sa;PWD={E('MSSQL_SA_PASSWORD', 'REMOVED')};Encrypt=yes;TrustServerCertificate=yes"
     )
     conn = wait(lambda: pyodbc.connect(cs, autocommit=True, timeout=5), "SQL Server")
-    batches = re.split(r"^\s*GO\s*$", (SQL / "sqlserver_salesdb.sql").read_text(), flags=re.M | re.I)
+    batches = re.split(r"^\s*GO\s*$", (SQL / "sqlserver_corebanking.sql").read_text(), flags=re.M | re.I)
     cur = conn.cursor()
     for b in batches:
         if b.strip():
             cur.execute(b)
             while cur.nextset():
                 pass
-    print("seeded SQL Server SalesDB")
+    print("seeded SQL Server CoreBanking")
 
 
 def postgres() -> None:
@@ -63,12 +63,12 @@ def postgres() -> None:
         )
 
     with wait(lambda: connect("postgres"), "PostgreSQL") as c:
-        if not c.execute("SELECT 1 FROM pg_database WHERE datname = 'salesdb'").fetchone():
-            c.execute("CREATE DATABASE salesdb")
-    with connect("salesdb") as c:
-        c.execute((SQL / "postgres_salesdb.sql").read_text())
-        c.execute((SQL / "postgres_hr.sql").read_text())
-    print("seeded PostgreSQL salesdb (schemas sales, hr)")
+        if not c.execute("SELECT 1 FROM pg_database WHERE datname = 'corebanking'").fetchone():
+            c.execute("CREATE DATABASE corebanking")
+    with connect("corebanking") as c:
+        c.execute((SQL / "postgres_corebanking.sql").read_text())
+        c.execute((SQL / "postgres_loans.sql").read_text())
+    print("seeded PostgreSQL corebanking (schemas core, loans)")
 
 
 def oracle() -> None:
@@ -81,12 +81,12 @@ def oracle() -> None:
         timeout=600,
     )
     cur = conn.cursor()
-    for stmt in re.split(r"^\s*/\s*$", (SQL / "oracle_hr.sql").read_text(), flags=re.M):
+    for stmt in re.split(r"^\s*/\s*$", (SQL / "oracle_loans.sql").read_text(), flags=re.M):
         s = "\n".join(line for line in stmt.splitlines() if not line.strip().startswith("--")).strip()
         if s:
             cur.execute(s)
     conn.commit()
-    print("seeded Oracle HR")
+    print("seeded Oracle LOANS")
 
 
 if __name__ == "__main__":

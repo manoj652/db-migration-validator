@@ -83,6 +83,15 @@ class OracleConnector(Connector):
         for r in rows:
             # TIMESTAMP(6) WITH TIME ZONE -> TIMESTAMP WITH TIME ZONE; precision lives in data_scale
             r["data_type"] = re.sub(r"\(\d+\)", "", str(r["data_type"]))
+        try:  # TDE column encryption; the view needs SELECT_CATALOG_ROLE
+            enc = {
+                (e["owner"], e["table_name"], e["column_name"])
+                for e in self.query("SELECT owner, table_name, column_name FROM all_encrypted_columns")
+            }
+        except Exception:
+            enc = set()
+        for r in rows:
+            r["encrypted"] = (r["schema"], r["table"], r["name"]) in enc
         return rows
 
     def _primary_keys(self) -> list[Row]:

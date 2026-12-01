@@ -1,5 +1,6 @@
 # SQL Server warehouse -> Amazon Redshift (temporary IAM credentials).
-project: "EDW: SQL Server -> Redshift"
+project: "Finance EDW: SQL Server -> Redshift"
+policy: banking
 
 source:
   engine: sqlserver
@@ -24,6 +25,9 @@ mapping:
 checks:
   row_counts: true
   column_profile: true
+
+residency:
+  allowed_regions: [us-east-1, us-east-2]
 
 report:
   formats: [html, json]
