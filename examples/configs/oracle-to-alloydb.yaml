@@ -1,0 +1,33 @@
+# Oracle 19c -> Google Cloud AlloyDB, IAM database auth with Application Default Credentials.
+# Tip: connect through the AlloyDB Auth Proxy (host 127.0.0.1) or a private IP.
+project: "Billing: Oracle 19c -> AlloyDB"
+
+source:
+  engine: oracle
+  host: ora-scan.corp.local
+  port: 1521
+  service_name: BILLPDB
+  username: migval_ro              # needs SELECT ANY DICTIONARY (or SELECT_CATALOG_ROLE) + SELECT on app tables
+  password: ${ORA_PASSWORD}
+
+target:
+  platform: gcp
+  service: alloydb
+  host: 127.0.0.1
+  database: billing
+  username: migval-sa@my-project.iam
+  auth: gcp_adc
+
+scope:
+  schemas: [BILLING, CUSTOMER]
+
+mapping:
+  schemas: {BILLING: billing, CUSTOMER: customer}
+
+checks:
+  column_profile: true
+  sample_rows: 500
+
+report:
+  formats: [html, json, md]
+  output_dir: reports/billing

@@ -1,0 +1,35 @@
+# Local lab: Oracle 23ai Free HR -> PostgreSQL hr schema
+project: "HR: Oracle -> PostgreSQL (demo)"
+
+source:
+  engine: oracle
+  host: ${ORA_HOST:-localhost}
+  port: ${ORA_PORT:-1521}
+  service_name: ${ORA_SERVICE:-FREEPDB1}
+  username: system
+  password: ${ORA_PASSWORD:-migval}
+
+target:
+  platform: gcp
+  service: alloydb                 # a local postgres:16 stands in for AlloyDB
+  host: ${PG_HOST:-localhost}
+  port: ${PG_PORT:-5432}
+  database: salesdb
+  username: postgres
+  password: ${PG_PASSWORD:-postgres}
+  options: {sslmode: disable}
+  label: "AlloyDB (local stand-in)"
+
+scope:
+  schemas: [HR]
+
+mapping:
+  schemas: {HR: hr}
+
+checks:
+  column_profile: true
+  sample_rows: 50
+
+report:
+  formats: [html, json, md]
+  output_dir: reports/demo-live-oracle

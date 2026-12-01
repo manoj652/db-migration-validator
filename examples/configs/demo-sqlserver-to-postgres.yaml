@@ -1,0 +1,42 @@
+# Local lab: SQL Server SalesDB -> PostgreSQL salesdb (docker compose up -d; python scripts/seed_demo.py)
+project: "SalesDB: SQL Server 2022 -> PostgreSQL 16 (demo)"
+
+source:
+  engine: sqlserver
+  platform: on-prem
+  host: ${MSSQL_HOST:-localhost}
+  port: ${MSSQL_PORT:-1433}
+  database: SalesDB
+  username: sa
+  password: ${MSSQL_SA_PASSWORD:-Migval!Passw0rd}
+  options:
+    driver: ${MSSQL_DRIVER:-ODBC Driver 18 for SQL Server}
+    TrustServerCertificate: "yes"
+
+target:
+  platform: aws
+  service: aurora-postgresql      # a local postgres:16 stands in for Aurora
+  host: ${PG_HOST:-localhost}
+  port: ${PG_PORT:-5432}
+  database: salesdb
+  username: postgres
+  password: ${PG_PASSWORD:-postgres}
+  options: {sslmode: disable}
+  label: "Aurora PostgreSQL (local stand-in)"
+
+scope:
+  schemas: [dbo]
+
+mapping:
+  schemas: {dbo: sales}
+  snake_case: true
+
+checks:
+  row_counts: true
+  column_profile: true
+  sample_rows: 200
+
+report:
+  formats: [html, json, md, junit]
+  output_dir: reports/demo-live-sqlserver
+  fail_on: error

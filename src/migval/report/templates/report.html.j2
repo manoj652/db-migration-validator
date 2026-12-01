@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migration validation: {{ meta.project }}</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5d6673; --line: #e3e6eb;
+    --err: #c8323c; --err-bg: #fdecee; --warn: #b26b00; --warn-bg: #fff4e0; --info: #2f63c7; --info-bg: #eaf1ff;
+    --ok: #1d8a4f; --ok-bg: #e6f6ed; --accent: #0f5ea8; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3ae; --line: #2a3039;
+      --err: #ff6b74; --err-bg: #3a1a1e; --warn: #f0a640; --warn-bg: #36280f; --info: #79a6ff; --info-bg: #17233b;
+      --ok: #4fd18b; --ok-bg: #12301f; --accent: #6aaeff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 28px 24px 60px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+  .brand { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: 24px; margin: 4px 0 2px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .muted { color: var(--muted); }
+  .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: .03em; }
+  .pill.bad { background: var(--err-bg); color: var(--err); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.good { background: var(--ok-bg); color: var(--ok); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-top: 18px; }
+  .ends { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: stretch; margin-top: 20px; }
+  .end { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .end .tag { font: 600 11px var(--mono); text-transform: uppercase; color: var(--muted); letter-spacing: .08em; }
+  .end .name { font-size: 17px; font-weight: 650; margin: 4px 0 8px; word-break: break-word; }
+  .end dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 13px; }
+  .end dt { color: var(--muted); } .end dd { margin: 0; word-break: break-word; }
+  .arrow { display: flex; align-items: center; font-size: 26px; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: 180px repeat(5, 1fr); gap: 14px; margin-top: 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .kpi.err .v { color: var(--err); } .kpi.warn .v { color: var(--warn); } .kpi.info .v { color: var(--info); }
+  .score { display: flex; align-items: center; gap: 12px; }
+  .ring { --p: 0; width: 64px; height: 64px; border-radius: 50%;
+    background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--line) 0); display: grid; place-items: center; }
+  .ring span { width: 50px; height: 50px; border-radius: 50%; background: var(--panel); display: grid; place-items: center;
+    font-weight: 700; font-size: 17px; }
+  .bars { display: grid; grid-template-columns: 160px 1fr 120px; gap: 8px 14px; align-items: center; }
+  .bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--line); }
+  .bar i { display: block; height: 100%; }
+  .bar .e { background: var(--err); } .bar .w { background: var(--warn); } .bar .n { background: var(--info); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em;
+    padding: 8px 10px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code, .mono { font-family: var(--mono); font-size: 12px; }
+  .sev { display: inline-block; min-width: 64px; text-align: center; padding: 2px 8px; border-radius: 6px; font-size: 11px;
+    font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .sev.error { background: var(--err-bg); color: var(--err); }
+  .sev.warning { background: var(--warn-bg); color: var(--warn); }
+  .sev.info { background: var(--info-bg); color: var(--info); }
+  .st { font-size: 12px; font-weight: 600; }
+  .st.matched { color: var(--ok); } .st.missing_in_target { color: var(--err); } .st.extra_in_target { color: var(--info); }
+  .rec { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .val { font-family: var(--mono); font-size: 12px; max-width: 260px; word-break: break-word; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 5px 12px;
+    font: inherit; font-size: 12px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  input[type=search], select { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px;
+    padding: 6px 10px; font: inherit; font-size: 13px; }
+  input[type=search] { min-width: 260px; flex: 1; }
+  .scroll { max-height: 640px; overflow: auto; }
+  .grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, 1fr); } .ends { grid-template-columns: 1fr; }
+    .arrow { justify-content: center; transform: rotate(90deg); } .grid2 { grid-template-columns: 1fr; } }
+  @media print { .toolbar { display: none; } .scroll { max-height: none; overflow: visible; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">migval · migration validation report</div>
+      <h1>{{ meta.project }}</h1>
+      <div class="muted">Generated {{ generated }} · run took {{ meta.duration_s }} s ·
+        {% if meta.data_checks %}schema + data checks{% else %}schema checks only{% endif %}</div>
+    </div>
+    {% set cls = 'bad' if verdict == 'NOT READY' else ('warn' if 'WARN' in verdict else 'good') %}
+    <span class="pill {{ cls }}">{{ verdict }}</span>
+  </header>
+
+  <section class="ends">
+    {% for side, label in [('source', r.source), ('target', r.target)] %}
+    {% set m = meta[side] %}
+    <div class="end">
+      <div class="tag">{{ side }} · {{ m.platform or 'on-prem' }}</div>
+      <div class="name">{{ label }}</div>
+      <dl>
+        <dt>Service</dt><dd>{{ m.service or m.engine }}</dd>
+        <dt>Version</dt><dd>{{ m.version or '—' }}</dd>
+        <dt>Database</dt><dd>{{ m.database or '—' }}</dd>
+        <dt>Tables</dt><dd>{{ m.tables }}</dd>
+        <dt>Code objects</dt><dd>{{ m.objects }}</dd>
+        <dt>Captured</dt><dd>{{ m.captured_at or '—' }}</dd>
+      </dl>
+    </div>
+    {% if loop.first %}<div class="arrow">→</div>{% endif %}
+    {% endfor %}
+  </section>
+
+  <section class="kpis">
+    {% set ring = 'var(--ok)' if score >= 90 else ('var(--warn)' if score >= 60 else 'var(--err)') %}
+    <div class="kpi score">
+      <div class="ring" style="--p: {{ score }}; --c: {{ ring }}"><span>{{ score }}</span></div>
+      <div><div class="l">Readiness</div><div class="muted" style="font-size:12px">errors −10, warnings −2</div></div>
+    </div>
+    <div class="kpi err"><div class="v">{{ counts.error }}</div><div class="l">Errors</div></div>
+    <div class="kpi warn"><div class="v">{{ counts.warning }}</div><div class="l">Warnings</div></div>
+    <div class="kpi info"><div class="v">{{ counts.info }}</div><div class="l">Info</div></div>
+    <div class="kpi"><div class="v">{{ matched }}</div><div class="l">Tables matched</div></div>
+    <div class="kpi {{ 'err' if missing else '' }}"><div class="v">{{ missing }}</div><div class="l">Missing in target</div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Findings by category</h2>
+      {% set cats = r.summary.by_category %}
+      {% set peak = namespace(v=1) %}
+      {% for c, v in cats.items() %}{% if v.error + v.warning + v.info > peak.v %}{% set peak.v = v.error + v.warning + v.info %}{% endif %}{% endfor %}
+      <div class="bars">
+        {% for c, v in cats.items() %}
+        <div class="mono">{{ c }}</div>
+        <div class="bar" title="{{ v.error }} errors, {{ v.warning }} warnings, {{ v.info }} info">
+          <i class="e" style="width: {{ 100 * v.error / peak.v }}%"></i>
+          <i class="w" style="width: {{ 100 * v.warning / peak.v }}%"></i>
+          <i class="n" style="width: {{ 100 * v.info / peak.v }}%"></i>
+        </div>
+        <div class="muted mono" style="font-size:12px">{{ v.error }} / {{ v.warning }} / {{ v.info }}</div>
+        {% else %}
+        <div class="muted">No findings. The target matches the source.</div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="panel">
+      <h2>Code objects</h2>
+      {% if meta.code_objects %}
+      <table>
+        <tr><th>Kind</th><th class="num">Source</th><th class="num">Target</th><th class="num">Missing</th></tr>
+        {% for k, v in meta.code_objects.items() %}
+        <tr><td>{{ k }}</td><td class="num">{{ v.source }}</td><td class="num">{{ v.target }}</td>
+          <td class="num" style="{{ 'color:var(--warn);font-weight:700' if v.missing else '' }}">{{ v.missing }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<div class="muted">No views, routines, triggers or sequences in scope.</div>{% endif %}
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Tables <span class="muted" style="font-weight:400">({{ r.tables|length }})</span></h2>
+    <div class="toolbar">
+      <input type="search" id="tq" placeholder="Filter tables…" aria-label="Filter tables">
+    </div>
+    <div class="scroll">
+      <table id="tables">
+        <thead><tr><th>Source table</th><th>Target table</th><th>Status</th><th class="num">Cols src/tgt</th>
+          <th class="num">Rows source</th><th class="num">Rows target</th><th class="num">Errors</th><th class="num">Warnings</th></tr></thead>
+        <tbody>
+        {% for t in r.tables %}
+        {% set rowdiff = t.rows_source is not none and t.rows_target is not none and t.rows_source != t.rows_target %}
+        <tr>
+          <td class="mono">{{ t.source }}</td><td class="mono">{{ t.target or '—' }}</td>
+          <td><span class="st {{ t.status }}">{{ t.status.replace('_', ' ') }}</span></td>
+          <td class="num">{{ t.columns_source }} / {{ t.columns_target }}</td>
+          <td class="num">{{ '{:,}'.format(t.rows_source) if t.rows_source is not none else '—' }}</td>
+          <td class="num" style="{{ 'color:var(--err);font-weight:700' if rowdiff and meta.data_checks else '' }}">{{ '{:,}'.format(t.rows_target) if t.rows_target is not none else '—' }}</td>
+          <td class="num" style="{{ 'color:var(--err);font-weight:700' if t.errors else '' }}">{{ t.errors }}</td>
+          <td class="num" style="{{ 'color:var(--warn);font-weight:700' if t.warnings else '' }}">{{ t.warnings }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if not meta.data_checks %}<div class="muted" style="margin-top:8px;font-size:12px">Row numbers are catalog estimates; run with data checks for exact counts.</div>{% endif %}
+  </section>
+
+  <section class="panel" id="findings-section">
+    <h2>Findings <span class="muted" style="font-weight:400">(<span id="shown">{{ r.findings|length }}</span> of {{ r.findings|length }})</span></h2>
+    <div class="toolbar">
+      <button class="chip" data-sev="error" aria-pressed="true">Errors · {{ counts.error }}</button>
+      <button class="chip" data-sev="warning" aria-pressed="true">Warnings · {{ counts.warning }}</button>
+      <button class="chip" data-sev="info" aria-pressed="{{ 'true' if counts.error + counts.warning == 0 else 'false' }}">Info · {{ counts.info }}</button>
+      <select id="cat" aria-label="Category"><option value="">All categories</option>
+        {% for c in r.summary.by_category %}<option>{{ c }}</option>{% endfor %}</select>
+      <input type="search" id="fq" placeholder="Search object, rule or message…" aria-label="Search findings">
+    </div>
+    <div class="scroll">
+      <table id="findings">
+        <thead><tr><th>Severity</th><th>Object</th><th>Finding</th><th>Source</th><th>Target</th><th>Rule</th></tr></thead>
+        <tbody>
+        {% for f in r.findings %}
+        <tr data-sev="{{ f.severity }}" data-cat="{{ f.category }}">
+          <td><span class="sev {{ f.severity }}">{{ f.severity }}</span></td>
+          <td class="mono">{{ f.object }}</td>
+          <td>{{ f.message }}{% if f.recommendation %}<div class="rec">→ {{ f.recommendation }}</div>{% endif %}</td>
+          <td class="val">{{ f.source|show }}</td>
+          <td class="val">{{ f.target|show }}</td>
+          <td class="mono" style="white-space:nowrap" title="{{ rules.get(f.rule, ('', ''))[1] }}">{{ f.rule or '' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    migval {{ meta.tool_version }} · fail-on: {{ meta.fail_on }}{% if meta.ignored %} · {{ meta.ignored }} finding(s) suppressed by ignore rules{% endif %}
+    · Severity guide: <b>error</b> = data loss or a migration blocker, <b>warning</b> = needs a decision, <b>info</b> = expected difference.
+  </footer>
+</div>
+<script>
+(function () {
+  const rows = [...document.querySelectorAll('#findings tbody tr')];
+  const chips = [...document.querySelectorAll('.chip[data-sev]')];
+  const cat = document.getElementById('cat'), fq = document.getElementById('fq'), shown = document.getElementById('shown');
+  function apply() {
+    const on = new Set(chips.filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.dataset.sev));
+    const q = fq.value.trim().toLowerCase(), c = cat.value; let n = 0;
+    rows.forEach(r => {
+      const ok = on.has(r.dataset.sev) && (!c || r.dataset.cat === c) && (!q || r.textContent.toLowerCase().includes(q));
+      r.style.display = ok ? '' : 'none'; if (ok) n++;
+    });
+    shown.textContent = n;
+  }
+  chips.forEach(c => c.addEventListener('click', () => {
+    c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); apply(); }));
+  cat.addEventListener('change', apply); fq.addEventListener('input', apply); apply();
+  const trows = [...document.querySelectorAll('#tables tbody tr')], tq = document.getElementById('tq');
+  tq.addEventListener('input', () => { const q = tq.value.trim().toLowerCase();
+    trows.forEach(r => r.style.display = !q || r.textContent.toLowerCase().includes(q) ? '' : 'none'); });
+})();
+</script>
+</body>
+</html>

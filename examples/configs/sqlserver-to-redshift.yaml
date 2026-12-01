@@ -1,0 +1,30 @@
+# SQL Server warehouse -> Amazon Redshift (temporary IAM credentials).
+project: "EDW: SQL Server -> Redshift"
+
+source:
+  engine: sqlserver
+  host: edw-sql.corp.local
+  database: EDW
+  username: migval_reader
+  password: ${SRC_PASSWORD}
+
+target:
+  platform: aws
+  service: redshift
+  host: edw.abc123.us-east-1.redshift.amazonaws.com
+  database: edw
+  username: migval
+  auth: aws_iam
+  region: us-east-1
+
+mapping:
+  schemas: {dbo: edw}
+  snake_case: true
+
+checks:
+  row_counts: true
+  column_profile: true
+
+report:
+  formats: [html, json]
+  output_dir: reports/edw
