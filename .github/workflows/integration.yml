@@ -42,12 +42,15 @@ jobs:
           cache: pip
       - name: Install Microsoft ODBC Driver 18
         run: |
-          if ! odbcinst -q -d | grep -q "ODBC Driver 18 for SQL Server"; then
-            curl -sSL https://packages.microsoft.com/keys/microsoft.asc | sudo tee /etc/apt/trusted.gpg.d/microsoft.asc
-            curl -sSL https://packages.microsoft.com/config/ubuntu/22.04/prod.list | sudo tee /etc/apt/sources.list.d/mssql-release.list
-            sudo apt-get update
-            sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+          # GitHub's Ubuntu images already list packages.microsoft.com; add it only when missing.
+          if ! grep -rqs "packages.microsoft.com/ubuntu" /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            curl -sSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+            echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/22.04/prod jammy main" \
+              | sudo tee /etc/apt/sources.list.d/microsoft-prod.list
           fi
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc
+          odbcinst -q -d
       - run: pip install -e ".[dev,sqlserver,oracle,postgres]"
       - name: Seed demo databases
         run: python scripts/seed_demo.py sqlserver postgres oracle
