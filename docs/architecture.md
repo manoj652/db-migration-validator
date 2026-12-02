@@ -2,7 +2,7 @@
 
 ```
 src/migval/
-├── cli.py               Typer CLI: init, test-connection, snapshot, compare, diff, services, rules
+├── cli.py               Typer CLI: init, test-connection, snapshot, compare, diff, services, rules, agent
 ├── config.py            Pydantic config, ${ENV} expansion, platform/service -> engine registry
 ├── models.py            Engine-neutral Snapshot: tables, columns, keys, indexes, checks, code objects
 ├── types.py             Type normalisation (Canon), compatibility rules, target-type suggestions
@@ -22,7 +22,18 @@ src/migval/
 │   ├── schema.py        Table, column, type, null, default, identity, PK/FK/UQ/index, check, collation, code
 │   ├── data.py          Threaded row counts, column profiles, PK-matched sampling
 │   └── values.py        Cross-driver value normalisation and equality
-└── report/              HTML (Jinja2, self-contained), JSON, Markdown, JUnit XML
+├── report/              HTML (Jinja2, self-contained), JSON, Markdown, JUnit XML
+└── agent/               migval agent (see docs/agent.md)
+    ├── agent.py         Agent loop: model <-> allow-listed tools, outputs, evidence
+    ├── model.py         Claude (Anthropic SDK) and the scripted offline model
+    ├── tools.py         Typed tools (pydantic), session state, tickets, simulated re-validation
+    ├── risk.py          Deterministic business-risk triage, stable finding ids, value masking
+    ├── fixes.py         Fix DDL templates per dialect, pre-checks, rollback, snapshot simulation
+    ├── knowledge.py     Root cause and fix strategy per rule (explain_rule)
+    ├── policy.py        Tool-name guard, free-text scrubbing (PAN / e-mail / long numbers)
+    ├── audit.py         Hash-chained, append-only agent_audit.jsonl
+    ├── approvals.py     Maker-checker approval and gated execution
+    └── cli.py           migval agent, agent apply, agent audit
 ```
 
 ## Design decisions

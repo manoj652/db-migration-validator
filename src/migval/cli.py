@@ -324,28 +324,45 @@ def diff(
     if config:
         cfg = _load(config)
     else:
-        from .models import Snapshot
-
-        s, t = Snapshot.load(source), Snapshot.load(target)
-        cfg = Config(
-            project=project or f"{s.database} → {t.database}",
-            policy=policy,
-            residency={"allowed_regions": allowed_region},
-            source=Connection(
-                engine=s.engine,
-                platform=s.platform or "on-prem",
-                database=s.database,
-                label=f"{s.engine} · {s.database}",
-            ),
-            target=_conn_from_snapshot(t),
-            scope=Scope(),
-            checks=Checks(),
-            report=Report(formats=formats, fail_on=fail_on),
-            mapping=Mapping(schemas=dict(m.split("=", 1) for m in schema_map), snake_case=snake_case),
+        cfg = snapshot_config(
+            source, target, schema_map, snake_case, formats, fail_on, policy, allowed_region, project
         )
     cfg.report.formats = Report(formats=formats).formats
     result = validate(cfg, source, target, schema_only=True, out_dir=out)
     _finish(result, cfg, out, fail_on)
+
+
+def snapshot_config(
+    source: Path,
+    target: Path,
+    schema_map: list[str],
+    snake_case: bool,
+    formats: str,
+    fail_on: str,
+    policy: str,
+    allowed_region: list[str],
+    project: str | None,
+) -> Config:
+    """A config for comparing two saved snapshots without a YAML file."""
+    from .models import Snapshot
+
+    s, t = Snapshot.load(source), Snapshot.load(target)
+    return Config(
+        project=project or f"{s.database} → {t.database}",
+        policy=policy,
+        residency={"allowed_regions": allowed_region},
+        source=Connection(
+            engine=s.engine,
+            platform=s.platform or "on-prem",
+            database=s.database,
+            label=f"{s.engine} · {s.database}",
+        ),
+        target=_conn_from_snapshot(t),
+        scope=Scope(),
+        checks=Checks(),
+        report=Report(formats=formats, fail_on=fail_on),
+        mapping=Mapping(schemas=dict(m.split("=", 1) for m in schema_map), snake_case=snake_case),
+    )
 
 
 def _conn_from_snapshot(t) -> Connection:
@@ -417,6 +434,11 @@ def _summary(result: Result) -> None:
         for f in top:
             col = "red" if f.severity == Severity.ERROR else "yellow"
             console.print(f"  [{col}]{f.severity.value:<7}[/] {f.object}  {f.message}")
+
+
+from .agent.cli import agent_app  # noqa: E402  (sub-app imports helpers defined above)
+
+app.add_typer(agent_app, name="agent")
 
 
 if __name__ == "__main__":  # pragma: no cover

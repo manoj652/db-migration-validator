@@ -1,0 +1,54 @@
+# Copy to .github/workflows/ in the repository that holds your migval.yaml.
+# Nightly: validate the migration, let the agent triage and draft fixes, and open (or update)
+# one issue with the summary. Nothing is executed on the database: fixes stay proposals.
+name: migval agent nightly
+
+on:
+  schedule:
+    - cron: "30 1 * * *"        # 01:30 UTC every night
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest       # or a self-hosted runner inside the network that reaches the databases
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "db-migration-validator[agent,sqlserver,postgres,aws]"
+
+      - name: Run the agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MIGVAL_SIGNING_KEY: ${{ secrets.MIGVAL_SIGNING_KEY }}
+          SRC_PASSWORD: ${{ secrets.SRC_PASSWORD }}
+          TGT_PASSWORD: ${{ secrets.TGT_PASSWORD }}
+        run: |
+          # No API key configured? Fall back to the deterministic offline model.
+          MODE=""; [ -z "$ANTHROPIC_API_KEY" ] && MODE="--offline"
+          migval agent -c migval.yaml $MODE -o reports --issue-out triage.md
+
+      - name: Open or update the triage issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create migval-triage --color B60205 --description "migval agent nightly triage" --force
+          title="Migration triage: migval agent nightly"
+          n=$(gh issue list --label migval-triage --state open --json number --jq '.[0].number')
+          if [ -n "$n" ]; then
+            gh issue edit "$n" --body-file triage.md
+            gh issue comment "$n" --body "Re-validated in run ${{ github.run_id }}."
+          else
+            gh issue create --title "$title" --label migval-triage --body-file triage.md
+          fi
+
+      - uses: actions/upload-artifact@v4   # evidence pack: reports, fixes, tickets, audit log, manifest
+        if: always()
+        with:
+          name: migval-agent-${{ github.run_id }}
+          path: reports/
