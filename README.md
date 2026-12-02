@@ -10,6 +10,8 @@ Core banking, cards, loans, payments and GL databases cannot be "mostly" migrate
 * **Data protection:** CVV or PIN data that must not exist, encryption lost on the way, card numbers in clear text.
 * **Residency:** whether the target sits in an approved region.
 * **Evidence:** signed, tamper-evident reports with a sign-off table for the change advisory board.
+* **Agent mode:** an LLM agent triages findings by business risk, drafts fix DDL and tickets, and
+  re-validates. It never executes anything: a named person approves each fix ([Agent mode](#agent-mode)).
 
 [![CI](https://github.com/manoj652/db-migration-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/manoj652/db-migration-validator/actions/workflows/ci.yml)
 [![Integration](https://github.com/manoj652/db-migration-validator/actions/workflows/integration.yml/badge.svg)](https://github.com/manoj652/db-migration-validator/actions/workflows/integration.yml)
@@ -173,6 +175,9 @@ engine. More examples are in [examples/configs](examples/configs).
 | `migval diff a.json b.json` | Offline compare of two schema snapshots (e.g. captured inside a locked-down network) |
 | `migval snapshot --side source` | Save one side's schema as JSON |
 | `migval verify-evidence reports/` | Check reports and snapshots against the (signed) manifest |
+| `migval agent` | LLM agent: triage, root causes, fix DDL proposals, tickets, simulated re-validation |
+| `migval agent apply` | List, show, approve (maker-checker) and, only after approval, execute fixes |
+| `migval agent audit` | Verify the hash-chained agent audit log |
 | `migval services` / `migval rules` | Supported endpoints / every rule id with its severity |
 
 ## Reports
@@ -201,6 +206,78 @@ engine. More examples are in [examples/configs](examples/configs).
   with: { name: migration-evidence, path: reports/ }
 ```
 
+## Agent mode
+
+`migval agent` lets Claude drive migval through eight typed, allow-listed tools (`run_compare`, `snapshot`,
+`reconcile`, `read_findings`, `explain_rule`, `draft_fix_ddl`, `draft_ticket`, `revalidate`). It ranks findings by
+business risk (residency, PCI and encryption first), explains root causes, drafts target-side fix DDL and
+Jira-style tickets, then re-runs the comparison on a simulated copy of the target to confirm the fixes work.
+
+The guardrails are in code, not in the prompt:
+
+* **No execution.** No tool can change a database. Fixes are written to `reports/fixes/FIX-*.sql` as proposals.
+* **The model writes no SQL and does no arithmetic.** DDL comes from deterministic templates keyed by finding id;
+  triage, counts and control totals come from the engine.
+* **Maker-checker.** `migval agent apply --approve` needs a named approver who is not the agent, checks the file
+  hash, and requires `--confirm-destructive` for destructive fixes. `--execute` runs pre-checks first, then one
+  transaction. The default is a dry run.
+* **Masking.** Values from sensitive columns are masked before the model sees them; card numbers, e-mails and long
+  digit runs are scrubbed from anything the model writes and from the audit log.
+* **Audit.** Every model call, tool call, approval and execution is appended to a hash-chained
+  `reports/agent_audit.jsonl`, which the signed evidence manifest covers.
+* **Offline and tested.** `--offline` uses a scripted model (no API key). CI uses it to run the
+  [eval suite](tests/evals): priority, fix DDL, re-validation and safety, including a red-team scenario.
+
+```bash
+pip install "db-migration-validator[agent]"          # Anthropic SDK; key from ANTHROPIC_API_KEY
+migval agent --offline --source examples/samples/sqlserver_corebanking.json \
+  --target examples/samples/aurora_postgres_corebanking.json \
+  --snake-case --map dbo=core --allowed-region ap-south-1 --allowed-region ap-south-2
+```
+
+```text
+Validated sqlserver · CoreBanking -> aurora-postgresql · corebanking: 14 errors, 4 warnings (score 0/100).
+
+Triage by business risk:
+1. F-f2b47a0a P1 regulatory: MV-RESIDENCY target: Target region us-east-1 is outside the approved regions
+2. F-8be4b558 P1 regulatory: MV-PCI-SAD-STORED dbo.Cards.CVV2: Sensitive authentication data stored in the target
+3. F-584d6699 P1 regulatory: MV-ENCRYPTION-LOST dbo.Cards.CardNumber: encrypted at source, clear text on target
+4. F-6b81b858 P1 regulatory: MV-ENCRYPTION-LOST dbo.Customers.NationalId: encrypted at source, clear text on target
+5. F-43b8d788 P2 money / data loss: MV-TYPE-SCALE dbo.Accounts.Balance: Scale cut from 4 to 2: values get rounded
+6. F-3b990856 P2 money / data loss: MV-TYPE-PRECISION dbo.Transactions.Amount: Exact money stored as approximate double
+...
+Proposed 10 fix(es), none executed:
+- FIX-8be4b558 DESTRUCTIVE: Remove stored card security code core.cards.cvv2 (PCI DSS 3.3.1)
+- FIX-43b8d788: Change core.accounts.balance from numeric(18,2) to numeric(19,4)
+- FIX-067fd815: Recreate foreign key fk_transactions_accounts on core.transactions
+- FIX-17dd9793: Restore NOT NULL on core.accounts.status
+...
+Drafted 9 ticket(s): TKT-62038829, TKT-3755626d, ...
+
+Simulated re-validation: 10 of 18 findings resolved, 8 remain, 3 new.
+- new MV-PCI-SAD-STORED dbo.Cards.CVV2: expected after FIX-8be4b558        (the source still stores CVV2)
+- new MV-COL-MISSING dbo.Cards.CVV2: expected after FIX-8be4b558
+- new MV-TYPE-FRACTIONAL dbo.Transactions.BookingTs: expected after FIX-6740c0b0  (PostgreSQL keeps 6 digits)
+```
+
+A person then reviews and approves, one fix at a time:
+
+```text
+$ migval agent apply FIX-17dd9793
+ALTER TABLE core.accounts ALTER COLUMN status SET NOT NULL;
+-- Pre-checks (each must return 0):  SELECT COUNT(*) FROM core.accounts WHERE status IS NULL;
+DRY RUN: nothing executed. Status: proposed.
+
+$ migval agent apply --approve FIX-17dd9793 --approver "A. Rao (DBA)" --reason CHG-2291
+✔ FIX-17dd9793 approved by A. Rao (DBA)
+DRY RUN: nothing executed. Status: approved. Execute with: migval agent apply FIX-17dd9793 --execute -c <config>
+```
+
+Without `--offline` the agent uses Claude (`claude-opus-5-5` by default; set `MIGVAL_AGENT_MODEL`). `--watch`
+re-runs on an interval, `--fail-on p1` gates CI, and
+[`examples/ci/migval-agent-nightly.yml`](examples/ci/migval-agent-nightly.yml) opens a nightly triage issue.
+Details: [docs/agent.md](docs/agent.md).
+
 ## How it works
 
 ```mermaid
@@ -227,7 +304,7 @@ flowchart LR
   before they reach a report. Values are normalised across drivers: Decimal vs float, GUID casing, UTC offsets,
   CHAR padding, SQL Server `DATETIME` rounding, Oracle `''` = `NULL`.
 
-More: [docs/BANKING.md](docs/BANKING.md) · [docs/architecture.md](docs/architecture.md) · [docs/rules.md](docs/rules.md)
+More: [docs/BANKING.md](docs/BANKING.md) · [docs/agent.md](docs/agent.md) · [docs/architecture.md](docs/architecture.md) · [docs/rules.md](docs/rules.md)
 
 ## Where it fits
 
@@ -240,13 +317,13 @@ It does not make a migration compliant; it produces the evidence your risk and a
 
 ```bash
 pip install -e ".[dev]"
-pytest                                   # 150+ tests, no database needed
+pytest                                   # 175+ tests incl. agent evals; no database or API key
 ruff check . && ruff format --check .
 MIGVAL_IT=1 pytest tests/integration     # with docker compose up -d + scripts/seed_demo.py
 ```
 
 Roadmap: Db2 / Sybase sources · Snowflake and Synapse serverless targets · chunked full-table hash diff ·
-DDL fix-script generation · PDF export of the sign-off report · trend view across runs.
+fix DDL for Oracle and warehouse targets · PDF export of the sign-off report · trend view across runs.
 
 ## About
 

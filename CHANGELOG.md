@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 (2026-12-02): agent mode
+
+* `migval agent`: an LLM migration agent (Claude through the Anthropic SDK, or `--offline` with a scripted model)
+  that runs migval through eight typed, pydantic-validated, allow-listed tools: `run_compare`, `snapshot`,
+  `reconcile`, `read_findings`, `explain_rule`, `draft_fix_ddl`, `draft_ticket`, `revalidate`.
+* Deterministic business-risk triage: P1 regulatory (residency, PCI, encryption), P2 money / data loss,
+  P3 integrity, P4 audit / operations. Stable finding ids (`F-…`).
+* Fix DDL proposals for PostgreSQL, SQL Server and MySQL targets (type / scale / time zone, NOT NULL, FK, unique,
+  PK, CHECK, identity + re-seed, missing table / column, CVV removal) with pre-checks and rollback, written to
+  `reports/fixes/`; Jira-style tickets in `reports/tickets/`.
+* Simulated re-validation: proposed fixes applied to a copy of the target snapshot; every new finding is traced
+  to the fix that caused it.
+* Maker-checker: `migval agent apply --approve FIX-… --approver NAME`, hash-checked proposals,
+  `--confirm-destructive`, dry run by default; `--execute` runs pre-checks, then one transaction.
+* Hash-chained, scrubbed audit log `reports/agent_audit.jsonl` for every model call, tool call, approval and
+  execution; `migval agent audit`. Agent outputs are in the evidence manifest, which is re-attested after
+  approvals. Manifest paths are now relative to the report folder.
+* Automation: `--watch`, `--fail-on p1|error`, `--issue-out`, and a nightly GitHub Actions example that opens a
+  triage issue.
+* Eval suite (`tests/evals/`): priority, fix DDL, re-validation and safety scores over the CoreBanking and Loans
+  samples, planted sensitive values and a red-team script; runs in CI with the mock model.
+* New optional extra: `db-migration-validator[agent]`.
+
 ## 0.2.0 (2026-12-02): built for banks
 
 * `policy: banking`: exact data checks by default; money, integrity, time-zone, collation and audit-trigger
