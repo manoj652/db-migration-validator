@@ -97,6 +97,8 @@ The second sample, an Oracle loan book moved to AlloyDB in `asia-south1`, comes 
 ### Full live lab (Docker)
 
 ```bash
+cp .env.example .env                 # choose your own lab passwords; .env is git-ignored
+set -a; . ./.env; set +a
 docker compose up -d                 # SQL Server 2022, Oracle 23ai Free, PostgreSQL 16
 pip install -e ".[sqlserver,oracle,postgres]"
 python scripts/seed_demo.py          # CoreBanking + LOANS sources, migrated targets with planted defects and drift

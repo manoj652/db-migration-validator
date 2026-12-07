@@ -19,6 +19,13 @@ SQL = Path(__file__).resolve().parents[1] / "examples" / "sql"
 E = os.environ.get
 
 
+def secret(name: str) -> str:
+    """Lab passwords come only from the environment (.env.example), never from code."""
+    if name not in os.environ:
+        sys.exit(f"Set {name} first (copy .env.example to .env and load it).")
+    return os.environ[name]
+
+
 def wait(fn, what: str, timeout: int = 300):
     start, last = time.time(), None
     while time.time() - start < timeout:
@@ -36,7 +43,7 @@ def sqlserver() -> None:
     driver = E("MSSQL_DRIVER", "ODBC Driver 18 for SQL Server")
     cs = (
         f"DRIVER={{{driver}}};SERVER={E('MSSQL_HOST', 'localhost')},{E('MSSQL_PORT', '1433')};"
-        f"UID=sa;PWD={E('MSSQL_SA_PASSWORD', 'REMOVED')};Encrypt=yes;TrustServerCertificate=yes"
+        f"UID=sa;PWD={secret('MSSQL_SA_PASSWORD')};Encrypt=yes;TrustServerCertificate=yes"
     )
     conn = wait(lambda: pyodbc.connect(cs, autocommit=True, timeout=5), "SQL Server")
     batches = re.split(r"^\s*GO\s*$", (SQL / "sqlserver_corebanking.sql").read_text(), flags=re.M | re.I)
@@ -76,7 +83,7 @@ def oracle() -> None:
 
     dsn = f"{E('ORA_HOST', 'localhost')}:{E('ORA_PORT', '1521')}/{E('ORA_SERVICE', 'FREEPDB1')}"
     conn = wait(
-        lambda: oracledb.connect(user="system", password=E("ORA_PASSWORD", ""), dsn=dsn),
+        lambda: oracledb.connect(user="system", password=secret("ORA_PASSWORD"), dsn=dsn),
         "Oracle",
         timeout=600,
     )

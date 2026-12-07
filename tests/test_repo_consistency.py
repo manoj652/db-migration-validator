@@ -31,7 +31,7 @@ def test_every_emitted_rule_is_catalogued():
 
 @pytest.mark.parametrize("path", sorted((ROOT / "examples" / "configs").glob("*.yaml")), ids=lambda p: p.name)
 def test_example_configs_load(path, monkeypatch):
-    for var in ("SRC_PASSWORD", "TGT_PASSWORD", "ORA_PASSWORD"):
+    for var in ("SRC_PASSWORD", "TGT_PASSWORD", "ORA_PASSWORD", "MSSQL_SA_PASSWORD"):
         monkeypatch.setenv(var, "x")
     cfg = load_config(path)
     assert cfg.source.engine in ("sqlserver", "oracle")

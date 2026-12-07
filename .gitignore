@@ -18,3 +18,4 @@ migval.yaml
 *.pem
 .idea/
 .vscode/
+!.env.example

@@ -9,7 +9,7 @@ source:
   port: ${MSSQL_PORT:-1433}
   database: CoreBanking
   username: sa
-  password: ${MSSQL_SA_PASSWORD:-REMOVED}
+  password: ${MSSQL_SA_PASSWORD}
   options:
     driver: ${MSSQL_DRIVER:-ODBC Driver 18 for SQL Server}
     TrustServerCertificate: "yes"
