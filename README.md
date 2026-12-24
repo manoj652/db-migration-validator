@@ -18,7 +18,8 @@ Core banking, cards, loans, payments and GL databases cannot be "mostly" migrate
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**[Live demo reports →](https://manoj652.github.io/db-migration-validator/)** · **[Banking guide →](docs/BANKING.md)**
+**[Live demo reports →](https://manoj652.github.io/db-migration-validator/)** · **[Banking guide →](docs/BANKING.md)** ·
+**[Rolling it out with a customer →](docs/CUSTOMER_ROLLOUT.md)**
 
 ![migval report for a core-banking migration: NOT READY, residency violation, sensitive-data inventory](docs/images/report-overview.png)
 
@@ -306,7 +307,7 @@ flowchart LR
   before they reach a report. Values are normalised across drivers: Decimal vs float, GUID casing, UTC offsets,
   CHAR padding, SQL Server `DATETIME` rounding, Oracle `''` = `NULL`.
 
-More: [docs/BANKING.md](docs/BANKING.md) · [docs/agent.md](docs/agent.md) · [docs/architecture.md](docs/architecture.md) · [docs/rules.md](docs/rules.md)
+More: [docs/BANKING.md](docs/BANKING.md) · [docs/CUSTOMER_ROLLOUT.md](docs/CUSTOMER_ROLLOUT.md) · [docs/agent.md](docs/agent.md) · [docs/architecture.md](docs/architecture.md) · [docs/rules.md](docs/rules.md)
 
 ## Where it fits
 
@@ -331,7 +332,7 @@ fix DDL for Oracle and warehouse targets · PDF export of the sign-off report ·
 
 Built by **Manoj**. I work on SQL Server and Oracle migrations to AWS, Google Cloud and Azure: assessment, schema
 conversion, data movement, reconciliation and cut-over, with the controls regulated institutions need.
-**Open to database-migration and data-platform roles and contracts, especially in banking and financial
-services:** [GitHub](https://github.com/manoj652)
+**Open to forward deployed engineer roles, especially in banking and financial services:**
+[GitHub](https://github.com/manoj652)
 
 MIT licensed. See [LICENSE](LICENSE).

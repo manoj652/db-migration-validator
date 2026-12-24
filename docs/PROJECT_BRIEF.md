@@ -1,6 +1,6 @@
 # Project brief
 
-The refined requirement this project was built from.
+What this project set out to do.
 
 > Build **db-migration-validator**, an open-source, production-quality CLI that validates heterogeneous database
 > migrations from **SQL Server or Oracle** (on-prem or cloud-hosted) to managed targets on **AWS** (RDS / Aurora
@@ -31,4 +31,4 @@ The refined requirement this project was built from.
 >
 > **Engineering bar:** typed Python 3.10+, pluggable connectors, unit tests that need no database, integration tests
 > against real SQL Server / Oracle / PostgreSQL containers in GitHub Actions, a Docker lab with seeded demo data
-> and planted defects, least-privilege docs, and a README that a hiring manager can evaluate in two minutes.
+> and planted defects, least-privilege docs, and a README that explains the tool in two minutes.
