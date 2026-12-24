@@ -56,6 +56,14 @@ def test_banking_diff_writes_all_reports_and_evidence(tmp_path):
     assert res.exit_code == 1 and "modified file: report.html" in res.output
 
 
+def test_evidence_is_written_for_a_user_with_no_name(tmp_path, nameless):
+    out = tmp_path / "r"
+    res = runner.invoke(app, [*CORE_ARGS, "-o", str(out), "-f", "json"])
+    assert res.exit_code == 1 and "NOT READY" in res.output, res.output  # the verdict, not a crash
+    assert json.loads((out / "manifest.json").read_text(encoding="utf-8"))["operator"] == nameless
+    assert runner.invoke(app, ["verify-evidence", str(out)]).exit_code == 0
+
+
 def test_loans_passes_with_warnings_only(tmp_path):
     args = [
         "diff",

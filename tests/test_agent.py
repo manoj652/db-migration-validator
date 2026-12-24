@@ -375,6 +375,15 @@ def test_maker_checker_and_execute(tmp_path, monkeypatch):
     assert runner.invoke(app, ["verify-evidence", str(out)]).exit_code == 0  # re-attested after approval
 
 
+def test_approval_by_a_user_with_no_name(tmp_path, nameless):
+    out, ids = _fresh(tmp_path)
+    entry = ap.approve(out, ids["MV-NULL-RELAXED"], "Asha Ops")
+    event = json.loads((out / AUDIT_FILE).read_text(encoding="utf-8").splitlines()[-1])
+    assert event["kind"] == "approval" and event["approver"] == "Asha Ops"
+    assert entry["approvals"][-1]["os_user"] == event["os_user"] == nameless  # not masked as a long number
+    assert runner.invoke(app, ["verify-evidence", str(out)]).exit_code == 0
+
+
 def test_edited_proposal_cannot_be_approved(tmp_path):
     out, ids = _fresh(tmp_path)
     f = out / "fixes" / f"{ids['MV-FK-MISSING']}.sql"
