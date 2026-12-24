@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sqlite3
 from pathlib import Path
 
@@ -36,6 +37,21 @@ def oracle_src() -> Snapshot:
 @pytest.fixture
 def alloydb_tgt() -> Snapshot:
     return Snapshot.load(LOANS_TGT)
+
+
+@pytest.fixture
+def nameless(tmp_path, monkeypatch) -> str:
+    """Run as a user with no name, like `docker run --user 10001`. Returns what the evidence should say.
+
+    The lookup itself is real, so it fails the way it does on this system and Python version. `tmp_path` comes
+    first because pytest won't use a temporary folder that belongs to another user id.
+    """
+    for var in ("LOGNAME", "USER", "LNAME", "USERNAME"):
+        monkeypatch.delenv(var, raising=False)
+    if not hasattr(os, "getuid"):  # Windows has no user ids, but it knows the account without the variables
+        return os.getlogin()
+    monkeypatch.setattr(os, "getuid", lambda: 1000680000)  # not in /etc/passwd, and as long as ids get
+    return "uid-1000680000"
 
 
 class SqliteConnector(Connector):

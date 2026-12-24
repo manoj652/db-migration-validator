@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+* Fixed: under a user id that has no name, as in a container started with `docker run --user 10001`, `compare`,
+  `diff` and `agent` crashed before writing `manifest.json`, and an approval crashed before it was recorded. The
+  evidence and the approval now record the id, as `uid-10001`.
+
 ## 0.3.0 (2026-12-02): agent mode
 
 * `migval agent`: an LLM migration agent (Claude through the Anthropic SDK, or `--offline` with a scripted model)

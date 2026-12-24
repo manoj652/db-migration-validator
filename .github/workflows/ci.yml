@@ -72,6 +72,12 @@ jobs:
             --policy banking --allowed-region asia-south1 --allowed-region asia-south2 \
             --project "Loans: Oracle 19c -> AlloyDB" -o reports/loans-oracle-to-alloydb -f html,json,md || true
           cat reports/corebanking-sqlserver-to-aurora/report.md >> "$GITHUB_STEP_SUMMARY"
+      # Containers often run under a user id that has no name. The evidence has to be written there too.
+      - run: |
+          sudo setpriv --reuid 10001 --regid "$(id -g)" --clear-groups env -i PATH="$PATH" HOME=/ \
+            migval diff examples/samples/oracle_loans.json examples/samples/alloydb_loans.json \
+            --policy banking --allowed-region asia-south1 -o /tmp/no-name -f json
+          jq -e '.operator == "uid-10001"' /tmp/no-name/manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: sample-reports

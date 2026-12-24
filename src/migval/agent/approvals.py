@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-import getpass
 import hashlib
 import json
 import uuid
@@ -21,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ..evidence import os_user, refresh
 from .agent import AUDIT_FILE
 from .audit import AuditLog
 
@@ -89,7 +89,7 @@ def approve(
     index = load_index(out)
     record = {
         "approver": who,
-        "os_user": getpass.getuser(),
+        "os_user": os_user(),
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "reason": reason,
         "sha256": entry["sha256"],
@@ -138,8 +138,6 @@ def execute(out_dir: str | Path, fix_id: str, cfg: Any, executor: Any = None) ->
 
 
 def _refresh(out: Path, reason: str) -> None:
-    from ..evidence import refresh
-
     refresh(out, [out / AUDIT_FILE, _index_path(out)], reason)
 
 

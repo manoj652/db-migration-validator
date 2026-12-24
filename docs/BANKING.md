@@ -91,7 +91,8 @@ Unknown → `MV-RESIDENCY-UNKNOWN` (warning).
 
 Every `migval compare` / `migval diff` writes `manifest.json` next to the reports:
 
-* run id, timestamp, tool version, OS user and host (turn off with `evidence.record_operator: false`)
+* run id, timestamp, tool version, OS user and host (turn off with `evidence.record_operator: false`). A user id
+  that has no name, as in many containers, is recorded as `uid-10001`
 * the configuration **with every secret redacted**, and its SHA-256
 * source / target engine, version, region
 * verdict, counts and readiness score

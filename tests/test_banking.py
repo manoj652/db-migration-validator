@@ -1,6 +1,8 @@
 """Banking controls: sensitive data, residency, policy escalation, reconciliation, masking, evidence."""
 
+import getpass
 import json
+import os
 import sqlite3
 
 import pytest
@@ -10,7 +12,7 @@ from migval.compare.data import DataComparator
 from migval.compare.naming import NameMatcher
 from migval.compare.recon import run_reconciliations
 from migval.config import Checks, Config, Connection, Mapping, Reconciliation
-from migval.evidence import verify, write_manifest
+from migval.evidence import os_user, verify, write_manifest
 from migval.findings import Result, Severity
 from migval.governance import detect_region, is_monetary
 from migval.models import Snapshot
@@ -260,3 +262,20 @@ def test_evidence_manifest_signed_and_tamper_evident(tmp_path, monkeypatch):
     assert verify(tmp_path, "wrong-key") == ["signature mismatch: manifest was altered or the key is wrong"]
     (tmp_path / "report.json").write_text("{}", encoding="utf-8")
     assert verify(tmp_path, "s3cret-key") == ["modified file: report.json"]
+
+
+@pytest.mark.parametrize("error", [OSError, KeyError, ImportError])
+def test_os_user_is_a_name_or_a_number_but_never_a_guess(error, monkeypatch):
+    def fail():
+        raise error  # which one it is depends on the Python version and the system
+
+    monkeypatch.setattr(getpass, "getuser", lambda: "asha")
+    assert os_user() == "asha"
+    monkeypatch.setattr(getpass, "getuser", fail)
+    monkeypatch.setattr(os, "getuid", lambda: 10001, raising=False)
+    assert os_user() == "uid-10001"
+    monkeypatch.delattr(os, "getuid")  # Windows
+    monkeypatch.setattr(os, "getlogin", lambda: "ASHA")
+    assert os_user() == "ASHA"
+    monkeypatch.setattr(os, "getlogin", lambda: (_ for _ in ()).throw(OSError))
+    assert os_user() is None

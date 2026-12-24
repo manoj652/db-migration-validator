@@ -45,6 +45,23 @@ def _rel(p: Path, out: Path) -> str:
         return p.name
 
 
+def os_user() -> str | None:
+    """Who the system says is running this: a name, or ``uid-<number>`` for a user id that has no name.
+
+    Containers often run under such an id (``docker run --user 10001``). None if the system can't say.
+    """
+    try:
+        return getpass.getuser()
+    except (OSError, KeyError, ImportError):  # OSError from Python 3.13 on, the other two before it
+        pass
+    if hasattr(os, "getuid"):
+        return f"uid-{os.getuid()}"  # the hyphen stops the audit log from masking it as a long number
+    try:
+        return os.getlogin()  # Windows has no user ids, but knows the account without the variables
+    except OSError:
+        return None
+
+
 def write_manifest(
     result: Result,
     cfg: Config,
@@ -64,7 +81,7 @@ def write_manifest(
         "run_id": m.get("run_id"),
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "tool": f"migval {__version__}",
-        "operator": (getpass.getuser() if cfg.evidence.record_operator else None),
+        "operator": (os_user() if cfg.evidence.record_operator else None),
         "host": (socket.gethostname() if cfg.evidence.record_operator else None),
         "project": cfg.project,
         "policy": cfg.policy,
